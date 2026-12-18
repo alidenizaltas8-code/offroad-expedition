@@ -1,0 +1,61 @@
+# Offroad Expedition
+
+Three.js ile yapılmış, tarayıcıda çalışan 3D offroad oyunu. Harici varlık dosyası yoktur; arazi, araçlar, garaj ve sesler çalışma anında üretilir.
+
+## Özellikler
+
+- **Yarış modu:** 10 kontrol noktası, kronometre ve en iyi süre kaydı
+- **Freestyle modu:** kutu taşıma ve keşif görevleri
+- **İki araç:** çevik **Buggy** ve ağır, kargo dostu **240 Wagon** ("İsveç Kutusu")
+- **Garaj:** kapıya dokununca açılan araç seçim ekranı; seçim `localStorage`'da saklanır
+- Prosedürel arazi, dağ sınırı, ağaçlar, kayalar, drift fiziği, toz partikülleri, minimap, hız göstergesi
+- Klavye, fare ve dokunmatik kontroller; WebAudio ile üretilen motor ve çarpma sesleri
+
+## Kontroller
+
+| Tuş | İşlev |
+| --- | --- |
+| W / ↑ | Gaz |
+| S / ↓ | Fren / geri |
+| A D / ← → | Direksiyon |
+| Boşluk | El freni |
+| R | Aracı kurtar |
+| P / Esc | Duraklat |
+| C | Kamerayı sıfırla |
+| Fare sürükle | Kamerayı döndür (tekerlek: yakınlaştır, çift tık: sıfırla) |
+
+Dokunmatik cihazlarda ekran tuşları görünür.
+
+## Yerelde çalıştırma
+
+Herhangi bir statik sunucu yeterlidir:
+
+```bash
+python3 -m http.server 8080
+# veya
+npm start
+```
+
+Ardından `http://localhost:8080` adresini aç. Three.js `vendor/` klasöründen yerel olarak yüklenir; internet gerekmez.
+
+## Yayınlama (Vercel)
+
+Proje tamamen statik olduğu için Vercel'de build ayarı gerekmez:
+
+1. Vercel'de **Add New → Project** ile bu depoyu içe aktar.
+2. Framework Preset: **Other**, Build Command: boş, Output Directory: `.` (kök dizin).
+3. Deploy et.
+
+## Yapı
+
+```
+index.html          Arayüz, HUD ve overlay'ler
+styles.css          Stiller
+src/main.js         Oyunun tamamı (sahne, fizik, modlar, garaj, ses)
+vendor/three.module.js  Three.js r160
+```
+
+## Teknolojiler
+
+- [Three.js](https://threejs.org/) r160 (MIT)
+- Saf JavaScript (ES modülleri), CSS ve WebAudio; derleme adımı yok

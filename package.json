@@ -1,0 +1,9 @@
+{
+  "name": "offroad-expedition",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8080"
+  }
+}
