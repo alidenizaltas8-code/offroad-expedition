@@ -32,6 +32,26 @@ html, body {
 #app canvas { cursor: grab; touch-action: none; }
 body.dragging #app canvas { cursor: grabbing; }
 
+#app::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 52%, transparent 48%, rgba(255, 176, 96, 0.16) 82%, rgba(255, 120, 50, 0.36) 100%);
+  opacity: calc(var(--speed, 0) * 0.55);
+  transition: opacity 0.15s linear;
+}
+
+#app::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 46%, transparent 54%, rgba(2, 8, 6, 0.34) 100%);
+}
+
 #hud {
   position: fixed;
   inset: 0;
