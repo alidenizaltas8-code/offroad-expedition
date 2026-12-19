@@ -413,9 +413,9 @@ h2 {
   line-height: 1.35;
 }
 
-.vehicle-options.quality-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.vehicle-options.quality-options { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .quality-options .vehicle-btn { padding: 9px 8px; align-items: center; text-align: center; gap: 2px; }
-.quality-options .vehicle-name { font-size: 11px; letter-spacing: 0.1em; }
+.quality-options .vehicle-name { font-size: 10px; letter-spacing: 0.06em; }
 .quality-options .vehicle-tag { font-size: 9px; }
 .pause-quality { margin: 0 0 14px; }
 
@@ -561,6 +561,7 @@ h2 {
 @media (max-width: 520px) {
   .mode-select { grid-template-columns: 1fr; }
   .vehicle-options { grid-template-columns: 1fr; }
+  .vehicle-options.quality-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 640px) {

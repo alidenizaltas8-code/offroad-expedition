@@ -14,6 +14,20 @@ const smoothstep = (a, b, x) => {
 const IS_COARSE = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
 const QUALITY_KEY = 'offroad-expedition-quality';
 const QUALITY_PRESETS = {
+  minimal: {
+    label: 'Eski telefon grafiği',
+    detail: 1,
+    maxPixelRatio: 0.7,
+    shadows: false,
+    shadowSize: 512,
+    env: false,
+    bump: 0,
+    terrainMap: false,
+    bushes: 0.15,
+    puddles: false,
+    clouds: false,
+    anisotropy: 1,
+  },
   low: {
     label: 'Düşük grafik',
     detail: 1,
@@ -22,8 +36,10 @@ const QUALITY_PRESETS = {
     shadowSize: 1024,
     env: false,
     bump: 0,
+    terrainMap: true,
     bushes: 0.45,
     puddles: false,
+    clouds: true,
     anisotropy: 1,
   },
   medium: {
@@ -34,8 +50,10 @@ const QUALITY_PRESETS = {
     shadowSize: 1024,
     env: true,
     bump: 0.2,
+    terrainMap: true,
     bushes: 0.75,
     puddles: true,
+    clouds: true,
     anisotropy: 2,
   },
   high: {
@@ -46,8 +64,10 @@ const QUALITY_PRESETS = {
     shadowSize: 2048,
     env: true,
     bump: 0.35,
+    terrainMap: true,
     bushes: 1,
     puddles: true,
+    clouds: true,
     anisotropy: 8,
   },
 };
@@ -1870,12 +1890,18 @@ function applyQuality(id, announce = false) {
       terrainMat.bumpMap = wantBump;
       terrainMat.needsUpdate = true;
     }
+    const wantMap = q.terrainMap ? terrainDetailTex : null;
+    if (terrainMat.map !== wantMap) {
+      terrainMat.map = wantMap;
+      terrainMat.needsUpdate = true;
+    }
     terrainMat.bumpScale = q.bump;
     terrainDetailTex.anisotropy = Math.min(q.anisotropy, renderer.capabilities.getMaxAnisotropy());
   }
 
   if (bushesMesh) bushesMesh.count = Math.max(0, Math.round(bushPlaced * q.bushes));
   for (const m of puddleMeshes) m.visible = q.puddles;
+  if (clouds) clouds.visible = q.clouds;
 
   if (carDetail !== q.detail) {
     carDetail = q.detail;
