@@ -1278,6 +1278,63 @@ enableStaticShadows();
 
 const wheels = [];
 
+function makeSteeringWheel(detail, rimMat, accentMat, opts) {
+  const g = new THREE.Group();
+  const r = opts.radius;
+  const tube = detail >= 2 ? 0.034 : 0.028;
+  const rim = new THREE.Mesh(
+    new THREE.TorusGeometry(r, tube, detail >= 2 ? 8 : 6, detail >= 2 ? 24 : 16),
+    rimMat,
+  );
+  g.add(rim);
+
+  if (detail >= 2) {
+    const spokeGeo = new THREE.BoxGeometry(r * 0.92, 0.032, 0.045);
+    for (const sx of [-1, 1]) {
+      const spoke = new THREE.Mesh(spokeGeo, rimMat);
+      spoke.position.x = sx * r * 0.48;
+      g.add(spoke);
+    }
+    const spokeV = new THREE.Mesh(new THREE.BoxGeometry(0.042, r * 0.9, 0.045), rimMat);
+    spokeV.position.y = -r * 0.46;
+    g.add(spokeV);
+
+    const hubGeo = new THREE.CylinderGeometry(r * 0.34, r * 0.4, 0.075, 16);
+    hubGeo.rotateX(Math.PI / 2);
+    g.add(new THREE.Mesh(hubGeo, accentMat));
+
+    const hornGeo = new THREE.CylinderGeometry(r * 0.16, r * 0.16, 0.08, 12);
+    hornGeo.rotateX(Math.PI / 2);
+    const horn = new THREE.Mesh(hornGeo, rimMat);
+    horn.position.z = 0.012;
+    g.add(horn);
+
+    const colGeo = new THREE.CylinderGeometry(0.045, 0.062, 0.5, 10);
+    colGeo.rotateX(Math.PI / 2);
+    const col = new THREE.Mesh(colGeo, rimMat);
+    col.position.z = 0.26;
+    g.add(col);
+
+    if (opts.stalks) {
+      const stalkGeo = new THREE.BoxGeometry(0.16, 0.025, 0.03);
+      const sl = new THREE.Mesh(stalkGeo, rimMat);
+      sl.position.set(-r - 0.08, 0.02, 0.06);
+      g.add(sl);
+      const sr = new THREE.Mesh(stalkGeo, rimMat);
+      sr.position.set(r + 0.08, -0.02, 0.06);
+      g.add(sr);
+    }
+  } else {
+    const hubGeo = new THREE.CylinderGeometry(r * 0.3, r * 0.3, 0.06, 10);
+    hubGeo.rotateX(Math.PI / 2);
+    g.add(new THREE.Mesh(hubGeo, accentMat));
+  }
+
+  g.position.set(opts.x, opts.y, opts.z);
+  g.rotation.x = opts.tilt;
+  return g;
+}
+
 function buildBuggy(group, detail = 1) {
   const low = detail <= 0;
   const high = detail >= 2;
@@ -1331,10 +1388,26 @@ function buildBuggy(group, detail = 1) {
   addBox(0.9, 0.3, 0.9, darkMat, 0, 1.36, -1.5);
   addBox(0.5, 0.5, 0.3, hubMat, 0, 1.36, -1.98);
   addBox(1.25, 0.16, 0.26, darkMat, 0, 1.42, 0.38);
-  const steering = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.028, 6, 16), darkMat);
-  steering.position.set(0.34, 1.56, 0.2);
-  steering.rotation.x = -0.35;
-  group.add(steering);
+  group.add(
+    makeSteeringWheel(detail, darkMat, hubMat, {
+      radius: 0.16,
+      x: 0.34,
+      y: 1.44,
+      z: 0.22,
+      tilt: -0.38,
+      stalks: true,
+    }),
+  );
+  if (high) {
+    const gaugeGeo = new THREE.CylinderGeometry(0.05, 0.05, 0.025, 14);
+    gaugeGeo.rotateX(Math.PI / 2);
+    for (const gx of [0.24, 0.42]) {
+      const gauge = new THREE.Mesh(gaugeGeo, lightMat);
+      gauge.position.set(gx, 1.47, 0.246);
+      group.add(gauge);
+    }
+    addBox(0.22, 0.14, 0.05, hubMat, 0, 1.4, 0.246);
+  }
 
   if (high) {
     for (const sx of [-1, 1]) {
@@ -1512,10 +1585,28 @@ function buildWagon(group, detail = 1) {
   addBox(2.02, 0.2, 0.24, chromeMat, 0, 0.84, -2.34);
   addBox(0.44, 0.13, 0.03, plateMat, 0, 0.84, -2.47);
   addBox(1.45, 0.18, 0.24, trimMat, 0, 1.42, 0.72);
-  const steering = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.03, 6, 16), trimMat);
-  steering.position.set(0.42, 1.56, 0.5);
-  steering.rotation.x = -0.35;
-  group.add(steering);
+  group.add(
+    makeSteeringWheel(detail, trimMat, chromeMat, {
+      radius: 0.17,
+      x: 0.42,
+      y: 1.44,
+      z: 0.52,
+      tilt: -0.36,
+      stalks: true,
+    }),
+  );
+  if (high) {
+    const gaugeGeo = new THREE.CylinderGeometry(0.05, 0.05, 0.025, 14);
+    gaugeGeo.rotateX(Math.PI / 2);
+    for (const gx of [0.3, 0.54]) {
+      const gauge = new THREE.Mesh(gaugeGeo, lightMat);
+      gauge.position.set(gx, 1.47, 0.592);
+      group.add(gauge);
+    }
+    addBox(0.3, 0.14, 0.04, chromeMat, 0, 1.4, 0.592);
+    addBox(0.24, 0.09, 0.045, trimMat, 0, 1.4, 0.588);
+    for (const sx of [-1, 1]) addBox(0.1, 0.06, 0.04, trimMat, sx * 0.62, 1.4, 0.592);
+  }
 
   if (!low) {
     const badge = new THREE.Mesh(
