@@ -16,7 +16,7 @@ const QUALITY_KEY = 'offroad-expedition-quality';
 const QUALITY_PRESETS = {
   low: {
     label: 'Düşük grafik',
-    detail: 0,
+    detail: 1,
     maxPixelRatio: 1,
     shadows: false,
     shadowSize: 1024,
@@ -160,6 +160,7 @@ const dom = {
   speedo: $('#speedo'),
   minimap: $('#minimap'),
   mute: $('#btn-mute'),
+  btnCamera: $('#btn-camera'),
   btnFullscreen: $('#btn-fullscreen'),
   btnFullscreenMenu: $('#btn-fullscreen-menu'),
   pause: $('#btn-pause'),
@@ -1329,6 +1330,11 @@ function buildBuggy(group, detail = 1) {
   }
   addBox(0.9, 0.3, 0.9, darkMat, 0, 1.36, -1.5);
   addBox(0.5, 0.5, 0.3, hubMat, 0, 1.36, -1.98);
+  addBox(1.25, 0.16, 0.26, darkMat, 0, 1.42, 0.38);
+  const steering = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.028, 6, 16), darkMat);
+  steering.position.set(-0.34, 1.56, 0.2);
+  steering.rotation.x = -0.35;
+  group.add(steering);
 
   if (high) {
     for (const sx of [-1, 1]) {
@@ -1505,6 +1511,11 @@ function buildWagon(group, detail = 1) {
   }
   addBox(2.02, 0.2, 0.24, chromeMat, 0, 0.84, -2.34);
   addBox(0.44, 0.13, 0.03, plateMat, 0, 0.84, -2.47);
+  addBox(1.45, 0.18, 0.24, trimMat, 0, 1.42, 0.72);
+  const steering = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.03, 6, 16), trimMat);
+  steering.position.set(-0.42, 1.56, 0.5);
+  steering.rotation.x = -0.35;
+  group.add(steering);
 
   if (!low) {
     const badge = new THREE.Mesh(
@@ -1606,6 +1617,8 @@ const VEHICLES = {
       wheelRadius: 0.64,
     },
     shadow: { w: 5.4, d: 7.4 },
+    cockpit: { x: -0.34, y: 1.69, z: -0.18 },
+    hood: { x: 0, y: 1.58, z: 1.12 },
     build: buildBuggy,
   },
   wagon240: {
@@ -1627,6 +1640,8 @@ const VEHICLES = {
       wheelRadius: 0.7,
     },
     shadow: { w: 5.9, d: 8.4 },
+    cockpit: { x: -0.42, y: 1.7, z: -0.15 },
+    hood: { x: 0, y: 1.6, z: 1.18 },
     build: buildWagon,
   },
 };
@@ -2390,6 +2405,24 @@ const inputRight = () => !!(keys['ArrowRight'] || keys['KeyD'] || virtual.right)
 const inputHand = () => !!(keys['Space'] || virtual.hand);
 
 const camRig = { yaw: 0, elev: 0, zoom: 1, dragging: false, pointerId: null, lastX: 0, lastY: 0 };
+const CAMERA_VIEWS = [
+  { id: 'chase', label: 'Takip' },
+  { id: 'hood', label: 'Kaput' },
+  { id: 'cockpit', label: 'İç kamera' },
+  { id: 'far', label: 'Uzak' },
+];
+let cameraViewIndex = 0;
+const camTmpPos = new THREE.Vector3();
+const camTmpDir = new THREE.Vector3();
+const camTmpUp = new THREE.Vector3();
+
+function cycleCameraView() {
+  cameraViewIndex = (cameraViewIndex + 1) % CAMERA_VIEWS.length;
+  camRig.yaw = 0;
+  camRig.elev = 0;
+  camRig.zoom = 1;
+  toast(`Kamera: ${CAMERA_VIEWS[cameraViewIndex].label}`, 1000);
+}
 
 function resetCameraRig(notify) {
   camRig.yaw = 0;
@@ -2954,6 +2987,7 @@ function updateCarVisual(dt) {
 function updateCamera(dt) {
   const t = performance.now() * 0.001;
   if (state === 'menu') {
+    camera.up.set(0, 1, 0);
     const cx = Math.cos(t * 0.16) * 15;
     const cz = Math.sin(t * 0.16) * 15;
     const desired = new THREE.Vector3(carGroup.position.x + cx, carGroup.position.y + 7 + Math.sin(t * 0.4) * 1.2, carGroup.position.z + cz);
@@ -2965,12 +2999,45 @@ function updateCamera(dt) {
     return;
   }
 
+  const view = CAMERA_VIEWS[cameraViewIndex].id;
   const fwdX = Math.sin(car.heading);
   const fwdZ = Math.cos(car.heading);
   const ratio = clamp(car.totalSpeed / 40, 0, 1);
+
+  if (view === 'hood' || view === 'cockpit') {
+    const anchor = view === 'cockpit' ? car.spec.cockpit : car.spec.hood;
+    carGroup.updateMatrixWorld(true);
+    camTmpPos.set(anchor.x, anchor.y, anchor.z);
+    carGroup.localToWorld(camTmpPos);
+    camera.position.copy(camTmpPos);
+    if (shake > 0) {
+      camera.position.x += (Math.random() - 0.5) * shake;
+      camera.position.y += (Math.random() - 0.5) * shake;
+      camera.position.z += (Math.random() - 0.5) * shake;
+      shake = Math.max(0, shake - dt * 2.4);
+    }
+    const lookYaw = camRig.yaw;
+    const lookPitch = clamp(camRig.elev * 0.06, -0.45, 0.5);
+    camTmpDir.set(
+      Math.sin(lookYaw) * Math.cos(lookPitch),
+      -Math.sin(lookPitch),
+      Math.cos(lookYaw) * Math.cos(lookPitch),
+    );
+    camTmpDir.applyQuaternion(carGroup.quaternion);
+    smoothLook.copy(camera.position).addScaledVector(camTmpDir, 12);
+    camTmpUp.set(0, 1, 0).applyQuaternion(carGroup.quaternion);
+    camera.up.copy(camTmpUp);
+    camera.lookAt(smoothLook);
+    camera.fov = damp(camera.fov, (view === 'cockpit' ? 68 : 63) + ratio * 9, 6, dt);
+    camera.updateProjectionMatrix();
+    return;
+  }
+
+  camera.up.set(0, 1, 0);
+  const isFar = view === 'far';
   const viewYaw = car.heading + camRig.yaw;
-  const dist = (9.5 + ratio * 3.8) * camRig.zoom;
-  const height = 4.6 + ratio * 1.1 + camRig.elev + (camRig.zoom - 1) * 2.5;
+  const dist = ((isFar ? 17 : 9.5) + ratio * (isFar ? 5.5 : 3.8)) * camRig.zoom;
+  const height = (isFar ? 8.2 : 4.6) + ratio * (isFar ? 1.6 : 1.1) + camRig.elev + (camRig.zoom - 1) * 2.5;
 
   const desired = new THREE.Vector3(
     car.pos.x - Math.sin(viewYaw) * dist,
@@ -2993,7 +3060,7 @@ function updateCamera(dt) {
   const look = new THREE.Vector3(car.pos.x + fwdX * lookAhead, car.pos.y + 1.8, car.pos.z + fwdZ * lookAhead);
   smoothLook.lerp(look, 1 - Math.exp(-dt * 6));
   camera.lookAt(smoothLook);
-  camera.fov = damp(camera.fov, 60 + ratio * 9, 3, dt);
+  camera.fov = damp(camera.fov, (isFar ? 52 : 60) + ratio * (isFar ? 7 : 9), 3, dt);
   camera.updateProjectionMatrix();
 }
 
@@ -3246,6 +3313,7 @@ function bindInputs() {
     if (e.repeat) return;
     if (e.code === 'KeyR') respawn();
     if (e.code === 'KeyC' && (state === 'playing' || state === 'paused')) resetCameraRig(true);
+    if (e.code === 'KeyV') cycleCameraView();
     if (e.code === 'KeyF') toggleFullscreen();
     if (e.code === 'KeyP' || e.code === 'Escape') {
       if (state === 'garage') closeGarage();
@@ -3368,6 +3436,7 @@ function bindInputs() {
     btn.addEventListener('click', () => applyQuality(btn.dataset.quality, state === 'playing'));
   });
   dom.btnGarageClose.addEventListener('click', closeGarage);
+  if (dom.btnCamera) dom.btnCamera.addEventListener('click', cycleCameraView);
   if (dom.btnFullscreen) dom.btnFullscreen.addEventListener('click', toggleFullscreen);
   if (dom.btnFullscreenMenu) dom.btnFullscreenMenu.addEventListener('click', toggleFullscreen);
   dom.btnStartRace.addEventListener('click', () => startGame('race'));

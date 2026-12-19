@@ -99,7 +99,7 @@ body.playing #hud, body.paused #hud, body.finished #hud, body.garage #hud { opac
 .stat strong { font-family: var(--mono); font-size: 17px; font-weight: 700; letter-spacing: 0.04em; color: #fff; }
 .stat .dim { color: var(--muted); }
 
-.top-actions { display: flex; gap: 8px; pointer-events: auto; }
+.top-actions { display: flex; gap: 8px; pointer-events: auto; flex-wrap: wrap; justify-content: flex-end; }
 
 .icon-btn {
   padding: 10px 12px;
@@ -571,7 +571,8 @@ h2 {
   .stat { min-width: 66px; padding: 6px 8px; border-radius: 9px; }
   .stat-label { font-size: 7px; letter-spacing: 0.14em; }
   .stat strong { font-size: 12px; }
-  .icon-btn { padding: 8px 9px; min-width: 42px; font-size: 8px; }
+  .icon-btn { padding: 8px 7px; min-width: 38px; font-size: 8px; }
+  .top-actions { gap: 5px; }
   #minimap-wrap { width: 104px; height: 104px; top: 74px; right: 12px; }
   #speedo-wrap { width: 112px; height: 112px; bottom: 8px; }
   .panel { padding: 24px 20px 20px; border-radius: 18px; }
