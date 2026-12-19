@@ -12,6 +12,51 @@ const smoothstep = (a, b, x) => {
 };
 
 const IS_COARSE = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+const QUALITY_KEY = 'offroad-expedition-quality';
+const QUALITY_PRESETS = {
+  low: {
+    label: 'Düşük grafik',
+    maxPixelRatio: 1,
+    shadows: false,
+    shadowSize: 1024,
+    env: false,
+    bump: 0,
+    bushes: 0.45,
+    puddles: false,
+    anisotropy: 1,
+  },
+  medium: {
+    label: 'Orta grafik',
+    maxPixelRatio: 1.5,
+    shadows: true,
+    shadowSize: 1024,
+    env: true,
+    bump: 0.2,
+    bushes: 0.75,
+    puddles: true,
+    anisotropy: 2,
+  },
+  high: {
+    label: 'Yüksek grafik',
+    maxPixelRatio: 2,
+    shadows: true,
+    shadowSize: 2048,
+    env: true,
+    bump: 0.35,
+    bushes: 1,
+    puddles: true,
+    anisotropy: 8,
+  },
+};
+let qualityId = IS_COARSE ? 'low' : 'high';
+try {
+  const savedQuality = localStorage.getItem(QUALITY_KEY);
+  if (savedQuality && QUALITY_PRESETS[savedQuality]) qualityId = savedQuality;
+} catch (err) {
+  void err;
+}
+const initialQuality = QUALITY_PRESETS[qualityId];
+
 const CP_COUNT = 10;
 const WORLD_LIMIT = 400;
 const BEST_KEY = 'offroad-expedition-best';
@@ -286,12 +331,12 @@ try {
   throw err;
 }
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, initialQuality.maxPixelRatio));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.02;
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = IS_COARSE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 $('#app').appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
@@ -393,6 +438,8 @@ function buildSky() {
   scene.add(halo);
 }
 
+let envTexture = null;
+
 function buildEnvironmentMap() {
   if (typeof document === 'undefined') return;
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -441,7 +488,8 @@ function buildEnvironmentMap() {
   envSun.position.copy(sunDir).multiplyScalar(38);
   envScene.add(envSun);
   const rt = pmrem.fromScene(envScene, 0.05, 0.1, 120);
-  scene.environment = rt.texture;
+  envTexture = rt.texture;
+  scene.environment = envTexture;
   pmrem.dispose();
   envSky.geometry.dispose();
   envMat.dispose();
@@ -483,7 +531,7 @@ scene.add(hemiLight);
 const sunLight = new THREE.DirectionalLight(0xfff0d2, 2.35);
 sunLight.position.copy(sunDir).multiplyScalar(150);
 sunLight.castShadow = true;
-sunLight.shadow.mapSize.set(IS_COARSE ? 1024 : 2048, IS_COARSE ? 1024 : 2048);
+sunLight.shadow.mapSize.set(initialQuality.shadowSize, initialQuality.shadowSize);
 const shadowCam = sunLight.shadow.camera;
 shadowCam.left = -55;
 shadowCam.right = 55;
@@ -544,6 +592,9 @@ function makeGroundDetailTexture() {
   return tex;
 }
 
+let terrainMat = null;
+let terrainDetailTex = null;
+
 function buildTerrain() {
   const size = 900;
   const seg = 200;
@@ -595,6 +646,7 @@ function buildTerrain() {
   geo.computeVertexNormals();
 
   const groundTex = makeGroundDetailTexture();
+  terrainDetailTex = groundTex;
   const mat = new THREE.MeshStandardMaterial({
     vertexColors: true,
     map: groundTex,
@@ -603,11 +655,14 @@ function buildTerrain() {
     roughness: 0.96,
     metalness: 0,
   });
+  terrainMat = mat;
   const mesh = new THREE.Mesh(geo, mat);
   mesh.receiveShadow = true;
   mesh.userData.skipShadowCast = true;
   scene.add(mesh);
 }
+
+const puddleMeshes = [];
 
 function buildPuddles() {
   const puddleMat = new THREE.MeshStandardMaterial({
@@ -655,6 +710,7 @@ function buildPuddles() {
     mesh.position.set(patch.x, 0, patch.z);
     mesh.renderOrder = 1;
     scene.add(mesh);
+    puddleMeshes.push(mesh);
   }
 }
 
@@ -775,6 +831,9 @@ function buildTrees() {
   scene.add(trunks, pines, rounds);
 }
 
+let bushesMesh = null;
+let bushPlaced = 0;
+
 function buildBushes() {
   const count = 650;
   const geo = new THREE.IcosahedronGeometry(0.75, 0);
@@ -807,6 +866,8 @@ function buildBushes() {
     placed++;
   }
   bushes.count = placed;
+  bushesMesh = bushes;
+  bushPlaced = placed;
   bushes.instanceMatrix.needsUpdate = true;
   if (bushes.instanceColor) bushes.instanceColor.needsUpdate = true;
   bushes.castShadow = true;
@@ -1565,6 +1626,60 @@ function refreshVehicleButtons() {
   for (const btn of document.querySelectorAll('[data-vehicle]')) {
     btn.classList.toggle('selected', btn.dataset.vehicle === selectedVehicleId);
   }
+}
+
+function refreshQualityButtons() {
+  for (const btn of document.querySelectorAll('[data-quality]')) {
+    btn.classList.toggle('selected', btn.dataset.quality === qualityId);
+  }
+}
+
+function applyQuality(id, announce = false) {
+  const q = QUALITY_PRESETS[id];
+  if (!q) return;
+  qualityId = id;
+
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.maxPixelRatio));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+
+  sunLight.castShadow = q.shadows;
+  if (sunLight.shadow.mapSize.x !== q.shadowSize) {
+    sunLight.shadow.mapSize.set(q.shadowSize, q.shadowSize);
+    if (sunLight.shadow.map) {
+      sunLight.shadow.map.dispose();
+      sunLight.shadow.map = null;
+    }
+  }
+
+  if (envTexture && scene.environment !== (q.env ? envTexture : null)) {
+    scene.environment = q.env ? envTexture : null;
+    scene.traverse((obj) => {
+      if (!obj.isMesh) return;
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      for (const m of mats) if (m && m.isMeshStandardMaterial) m.needsUpdate = true;
+    });
+  }
+
+  if (terrainMat && terrainDetailTex) {
+    const wantBump = q.bump > 0 ? terrainDetailTex : null;
+    if (terrainMat.bumpMap !== wantBump) {
+      terrainMat.bumpMap = wantBump;
+      terrainMat.needsUpdate = true;
+    }
+    terrainMat.bumpScale = q.bump;
+    terrainDetailTex.anisotropy = Math.min(q.anisotropy, renderer.capabilities.getMaxAnisotropy());
+  }
+
+  if (bushesMesh) bushesMesh.count = Math.max(0, Math.round(bushPlaced * q.bushes));
+  for (const m of puddleMeshes) m.visible = q.puddles;
+
+  try {
+    localStorage.setItem(QUALITY_KEY, id);
+  } catch (err) {
+    void err;
+  }
+  refreshQualityButtons();
+  if (announce) toast(q.label, 1100);
 }
 
 function applyVehicle(id, announce = false) {
@@ -3083,6 +3198,9 @@ function bindInputs() {
       applyVehicle(btn.dataset.vehicle, !inOverlay);
     });
   });
+  document.querySelectorAll('[data-quality]').forEach((btn) => {
+    btn.addEventListener('click', () => applyQuality(btn.dataset.quality, state === 'playing'));
+  });
   dom.btnGarageClose.addEventListener('click', closeGarage);
   dom.btnStartRace.addEventListener('click', () => startGame('race'));
   dom.btnStartFree.addEventListener('click', () => startGame('freestyle'));
@@ -3103,7 +3221,7 @@ function bindInputs() {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, QUALITY_PRESETS[qualityId].maxPixelRatio));
   });
 
   document.addEventListener('visibilitychange', () => {
@@ -3117,6 +3235,7 @@ if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) documen
 
 bindInputs();
 refreshVehicleButtons();
+applyQuality(qualityId);
 resetCarTo(0, 0, 0);
 
 const clock = new THREE.Clock();
