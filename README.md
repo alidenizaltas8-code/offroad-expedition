@@ -8,7 +8,8 @@ Three.js ile yapılmış, tarayıcıda çalışan 3D offroad oyunu. Harici varl�
 - **Freestyle modu:** kutu taşıma ve keşif görevleri
 - **İki araç:** çevik **Buggy** ve ağır, kargo dostu **240 Wagon** ("İsveç Kutusu")
 - **Garaj:** kapıya dokununca açılan araç seçim ekranı; seçim `localStorage`'da saklanır
-- Prosedürel arazi, dağ sınırı, ağaçlar, kayalar, drift fiziği, toz partikülleri, minimap, hız göstergesi
+- **Gerçekçi sürüş hissi:** yaylı süspansiyon, çamura batma ve yavaşlama, eğimden hızla çıkınca havaya kalkma ve inişte süspansiyon sıkışması
+- Prosedürel arazi, çamur alanları, dağ sınırı, ağaçlar, kayalar, drift fiziği, toz partikülleri, minimap, hız göstergesi
 - Klavye, fare ve dokunmatik kontroller; WebAudio ile üretilen motor ve çarpma sesleri
 
 ## Kontroller

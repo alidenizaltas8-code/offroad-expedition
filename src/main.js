@@ -17,6 +17,18 @@ const BEST_KEY = 'offroad-expedition-best';
 const SMALL_ROCK_MAX_SCALE = 1.15;
 const SMALL_ROCK_PASS_SPEED = 24.7;
 const BOUNCE_GRAVITY = 16;
+const GRAVITY_CAR = 24;
+const STICK_GAP = 0.12;
+const GARAGE_PAD = { x0: -17, x1: 6, z0: -3, z1: 16 };
+const MUD_PATCHES = [
+  { x: -32, z: -80, r: 20 },
+  { x: 40, z: -144, r: 24 },
+  { x: -32, z: 200, r: 26 },
+  { x: 200, z: -72, r: 26 },
+  { x: 88, z: 176, r: 24 },
+  { x: -160, z: -200, r: 30 },
+  { x: 240, z: -8, r: 26 },
+];
 
 function hash2(x, y) {
   let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263);
@@ -68,6 +80,20 @@ function terrainSlope(x, z, d = 2.5) {
   const hx = terrainHeight(x + d, z) - terrainHeight(x - d, z);
   const hz = terrainHeight(x, z + d) - terrainHeight(x, z - d);
   return Math.hypot(hx, hz) / (2 * d);
+}
+
+function mudAt(x, z) {
+  if (x > GARAGE_PAD.x0 && x < GARAGE_PAD.x1 && z > GARAGE_PAD.z0 && z < GARAGE_PAD.z1) return 0;
+  let best = 0;
+  for (const p of MUD_PATCHES) {
+    const d = Math.hypot(x - p.x, z - p.z);
+    if (d > p.r * 1.5) continue;
+    const edge = p.r * (0.78 + noise2(x * 0.08 + 7.1, z * 0.08 + 3.4) * 0.4);
+    const w = smoothstep(edge, edge * 0.55, d);
+    if (w > best) best = w;
+  }
+  if (best <= 0.001) return 0;
+  return best * smoothstep(0.5, 0.22, terrainSlope(x, z, 2.2));
 }
 
 const dom = {
@@ -376,6 +402,7 @@ function buildTerrain() {
   const cDirt = new THREE.Color(0x8b6a43);
   const cRock = new THREE.Color(0x6d6a62);
   const cMountain = new THREE.Color(0x8d8a84);
+  const cMud = new THREE.Color(0x4a3521);
   const c = new THREE.Color();
 
   for (let i = 0; i < pos.count; i++) {
@@ -399,6 +426,11 @@ function buildTerrain() {
       c.lerp(cDirt, clamp((slope - 0.16) * 1.6, 0, 0.75));
     }
     c.offsetHSL(0, 0, (n - 0.5) * 0.06);
+    const mud = mudAt(x, z);
+    if (mud > 0.02) {
+      c.lerp(cMud, clamp(mud * 0.85, 0, 0.82));
+      c.offsetHSL(0.008, 0.03, -0.03 * mud);
+    }
     colors[i * 3] = c.r;
     colors[i * 3 + 1] = c.g;
     colors[i * 3 + 2] = c.b;
@@ -613,10 +645,7 @@ function buildGarage() {
   const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf0efe8, roughness: 0.8 });
 
   // --- concrete apron in front of / around the garage, conforming to terrain ---
-  const padX0 = -17;
-  const padX1 = 6;
-  const padZ0 = -3;
-  const padZ1 = 16;
+  const { x0: padX0, x1: padX1, z0: padZ0, z1: padZ1 } = GARAGE_PAD;
   const padGeo = new THREE.PlaneGeometry(padX1 - padX0, padZ1 - padZ0, 23, 19);
   padGeo.rotateX(-Math.PI / 2);
   const padPos = padGeo.attributes.position;
@@ -954,7 +983,7 @@ function buildBuggy(group) {
     }
     steerGroup.add(spin);
     group.add(steerGroup);
-    wheels.push({ steer: steerGroup, spin, front });
+    wheels.push({ steer: steerGroup, spin, front, baseX: x, baseY: y, baseZ: z, suspY: 0 });
   }
 }
 
@@ -1094,7 +1123,7 @@ function buildWagon(group) {
     }
     steerGroup.add(spin);
     group.add(steerGroup);
-    wheels.push({ steer: steerGroup, spin, front });
+    wheels.push({ steer: steerGroup, spin, front, baseX: x, baseY: y, baseZ: z, suspY: 0 });
   }
 }
 
@@ -1174,6 +1203,14 @@ const car = {
   bounce: 0,
   bounceVel: 0,
   bumpCooldown: 0,
+  vy: 0,
+  airborne: false,
+  suspY: 0,
+  suspVy: 0,
+  mud: 0,
+  sink: 0,
+  climbSlope: 0,
+  crestCooldown: 0,
   spec: initialVehicle,
   stats: initialVehicle.stats,
   radius: initialVehicle.stats.radius,
@@ -1243,19 +1280,28 @@ function applyVehicle(id, announce = false) {
 
 const dustMax = 240;
 const dustPos = new Float32Array(dustMax * 3);
+const dustCol = new Float32Array(dustMax * 3);
 const dustVel = [];
 const dustLife = new Float32Array(dustMax);
+const DUST_TAN = 0xd8c6a0;
+const DUST_MUD = 0x553b24;
+const dustTmpColor = new THREE.Color();
 for (let i = 0; i < dustMax; i++) {
   dustPos[i * 3 + 1] = -999;
   dustVel.push({ x: 0, y: 0, z: 0 });
+  dustTmpColor.setHex(DUST_TAN);
+  dustCol[i * 3] = dustTmpColor.r;
+  dustCol[i * 3 + 1] = dustTmpColor.g;
+  dustCol[i * 3 + 2] = dustTmpColor.b;
 }
 const dustGeo = new THREE.BufferGeometry();
 dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+dustGeo.setAttribute('color', new THREE.BufferAttribute(dustCol, 3));
 const dustMat = new THREE.PointsMaterial({
-  color: 0xd8c6a0,
   size: 1.2,
+  vertexColors: true,
   transparent: true,
-  opacity: 0.5,
+  opacity: 0.55,
   depthWrite: false,
   sizeAttenuation: true,
 });
@@ -1265,12 +1311,16 @@ scene.add(dust);
 let dustCursor = 0;
 let dustAcc = 0;
 
-function emitDust(x, y, z, vx, vy, vz) {
+function emitDust(x, y, z, vx, vy, vz, color = DUST_TAN) {
   const i = dustCursor;
   dustCursor = (dustCursor + 1) % dustMax;
   dustPos[i * 3] = x;
   dustPos[i * 3 + 1] = y;
   dustPos[i * 3 + 2] = z;
+  dustTmpColor.setHex(color);
+  dustCol[i * 3] = dustTmpColor.r;
+  dustCol[i * 3 + 1] = dustTmpColor.g;
+  dustCol[i * 3 + 2] = dustTmpColor.b;
   const v = dustVel[i];
   v.x = vx;
   v.y = vy;
@@ -1295,6 +1345,7 @@ function updateDust(dt) {
     v.z *= 1 - 1.2 * dt;
   }
   dustGeo.attributes.position.needsUpdate = true;
+  dustGeo.attributes.color.needsUpdate = true;
 }
 
 const cpsGroup = new THREE.Group();
@@ -1810,10 +1861,20 @@ function resetCarTo(x, z, heading) {
   car.bounce = 0;
   car.bounceVel = 0;
   car.bumpCooldown = 0;
+  car.vy = 0;
+  car.airborne = false;
+  car.suspY = 0;
+  car.suspVy = 0;
+  car.mud = 0;
+  car.sink = 0;
+  car.climbSlope = 0;
+  car.crestCooldown = 0;
   dustAcc = 0;
   for (const w of wheels) {
     w.steer.rotation.y = 0;
+    w.steer.position.y = w.baseY;
     w.spin.rotation.x = 0;
+    w.suspY = 0;
   }
   const fwdX = Math.sin(heading);
   const fwdZ = Math.cos(heading);
@@ -2018,6 +2079,21 @@ function queryColliderNearby(x, z) {
   return queryColliders(x, z);
 }
 
+function wheelGroundInfo() {
+  const sh = Math.sin(car.heading);
+  const ch = Math.cos(car.heading);
+  let sum = 0;
+  let mud = 0;
+  for (const w of wheels) {
+    const wx = car.pos.x + sh * w.baseZ + ch * w.baseX;
+    const wz = car.pos.z + ch * w.baseZ - sh * w.baseX;
+    sum += terrainHeight(wx, wz);
+    const m = mudAt(wx, wz);
+    if (m > mud) mud = m;
+  }
+  return { y: sum / (wheels.length || 1), mud };
+}
+
 function updateCar(dt) {
   const throttle = inputThrottle() ? 1 : 0;
   const brake = inputBrake() ? 1 : 0;
@@ -2025,6 +2101,14 @@ function updateCar(dt) {
   const st = car.stats || VEHICLES.buggy.stats;
   const steerInput = (inputLeft() ? 1 : 0) - (inputRight() ? 1 : 0);
   car.bumpCooldown = Math.max(0, car.bumpCooldown - dt);
+  car.crestCooldown = Math.max(0, car.crestCooldown - dt);
+
+  const supportNow = wheelGroundInfo();
+  car.mud = damp(car.mud, supportNow.mud, 7, dt);
+  car.sink = damp(car.sink, car.mud * 0.2, 6, dt);
+  const mud = car.mud;
+  const air = car.airborne;
+  let slopeNow = 0;
 
   const fwd = new THREE.Vector2(Math.sin(car.heading), Math.cos(car.heading));
   const right = new THREE.Vector2(Math.cos(car.heading), -Math.sin(car.heading));
@@ -2037,34 +2121,50 @@ function updateCar(dt) {
 
   const cargo = mode === 'freestyle' && free.carrying ? 1 - st.cargoPenalty : 1;
   const maxSpeed = (hand ? st.handMax : st.maxSpeed) * cargo;
-  if (throttle && vF < maxSpeed) {
-    vF += st.accel * dt;
+  if (!air && throttle && vF < maxSpeed) {
+    vF += st.accel * (1 - 0.35 * mud) * dt;
   }
-  if (brake) {
-    if (vF > 0.6) vF -= 28 * dt;
-    else vF -= 8.5 * dt;
+  if (!air && brake) {
+    const brakePower = 1 - 0.3 * mud;
+    if (vF > 0.6) vF -= 28 * brakePower * dt;
+    else vF -= 8.5 * brakePower * dt;
   }
 
-  vF -= vF * 0.22 * dt;
-  vF -= vF * Math.abs(vF) * 0.0045 * dt;
-  if (hand) vF -= vF * 1.2 * dt;
-  if (mode === 'freestyle' && free.carrying) vF -= vF * (st.cargoPenalty * 0.4) * dt;
+  if (air) {
+    vF -= vF * 0.05 * dt;
+    car.climbSlope = damp(car.climbSlope, 0, 2, dt);
+  } else {
+    vF -= vF * 0.22 * dt;
+    vF -= vF * Math.abs(vF) * 0.0045 * dt;
+    if (hand) vF -= vF * 1.2 * dt;
+    if (mode === 'freestyle' && free.carrying) vF -= vF * (st.cargoPenalty * 0.4) * dt;
+    if (mud > 0.01) {
+      vF -= vF * 1.15 * mud * dt;
+      const resist = 2.1 * mud * dt;
+      if (Math.abs(vF) <= resist) vF = 0;
+      else vF -= Math.sign(vF) * resist;
+    }
 
-  const hF = terrainHeight(car.pos.x + fwd.x * 1.6, car.pos.z + fwd.y * 1.6);
-  const hB = terrainHeight(car.pos.x - fwd.x * 1.6, car.pos.z - fwd.y * 1.6);
-  const slope = (hF - hB) / 3.2;
-  vF -= slope * 11 * dt;
+    const hF = terrainHeight(car.pos.x + fwd.x * 1.6, car.pos.z + fwd.y * 1.6);
+    const hB = terrainHeight(car.pos.x - fwd.x * 1.6, car.pos.z - fwd.y * 1.6);
+    slopeNow = (hF - hB) / 3.2;
+    car.climbSlope = Math.min(1, Math.max(slopeNow, car.climbSlope - 0.18 * dt));
+    vF -= slopeNow * 11 * dt;
+  }
 
   vF = clamp(vF, -10, maxSpeed + 4);
 
   const drift = smoothstep(st.driftMin, st.driftMax, Math.abs(vF));
-  const grip = hand ? st.handGrip : lerp(st.gripBase, st.gripDrift, drift);
+  let grip = hand ? st.handGrip : lerp(st.gripBase, st.gripDrift, drift);
+  if (air) grip = 0.25;
+  else grip *= 1 - 0.55 * mud;
   vL *= Math.exp(-grip * dt);
   vL = clamp(vL, -18, 18);
 
   const speedAuth = clamp(Math.abs(vF) / 5, 0, 1) * (1 - 0.35 * clamp(Math.abs(vF) / 42, 0, 1));
   const turnRate =
-    car.steer * st.turn * speedAuth * (vF >= 0 ? 1 : -1) * (hand ? 1.2 : 1) * (1 + drift * 0.35);
+    car.steer * st.turn * speedAuth * (vF >= 0 ? 1 : -1) * (hand && !air ? 1.2 : 1) * (1 + drift * 0.35) *
+    (air ? 0.35 : 1 - 0.25 * mud);
   car.heading += turnRate * dt;
 
   const nf = new THREE.Vector2(Math.sin(car.heading), Math.cos(car.heading));
@@ -2093,7 +2193,73 @@ function updateCar(dt) {
       toast('Harita sınırı! Geri dön.', 1500);
     }
   }
-  car.pos.y = terrainHeight(car.pos.x, car.pos.z);
+  const support = wheelGroundInfo();
+  if (car.airborne) {
+    car.vy -= GRAVITY_CAR * dt;
+    car.pos.y += car.vy * dt;
+    if (car.pos.y <= support.y) {
+      const impact = Math.max(0, -car.vy);
+      car.pos.y = support.y;
+      car.airborne = false;
+      car.vy = 0;
+      car.suspVy = clamp(car.suspVy - impact * 0.3, -8, 4);
+      if (impact > 4.5) {
+        shake = Math.max(shake, Math.min(0.25 + impact * 0.025, 0.8));
+        audio.impact();
+        const count = impact > 11 ? 14 : 8;
+        const sh = Math.sin(car.heading);
+        const ch = Math.cos(car.heading);
+        for (let i = 0; i < count; i++) {
+          const w = wheels[i % wheels.length];
+          const wx = car.pos.x + sh * w.baseZ + ch * w.baseX + (Math.random() - 0.5) * 0.8;
+          const wz = car.pos.z + ch * w.baseZ - sh * w.baseX + (Math.random() - 0.5) * 0.8;
+          const muddy = mudAt(wx, wz) > 0.25;
+          emitDust(
+            wx,
+            terrainHeight(wx, wz) + 0.3,
+            wz,
+            (Math.random() - 0.5) * 4,
+            1.5 + Math.random() * 3 + impact * 0.08,
+            (Math.random() - 0.5) * 4,
+            muddy ? DUST_MUD : DUST_TAN,
+          );
+        }
+      }
+    }
+  } else {
+    const groundVy = (support.y - car.pos.y) / Math.max(dt, 1e-4);
+    const ballistic = car.pos.y + car.vy * dt - 0.5 * GRAVITY_CAR * dt * dt;
+    const stick = STICK_GAP + clamp(Math.abs(vF) * 0.004, 0, 0.3);
+    if (ballistic > support.y + stick) {
+      car.airborne = true;
+      car.pos.y = ballistic;
+      car.vy -= GRAVITY_CAR * dt;
+      car.crestCooldown = 1.0;
+    } else {
+      car.pos.y = support.y;
+      car.vy = damp(car.vy, clamp(groundVy, -30, 30), 14, dt);
+      const absV = Math.abs(vF);
+      if (
+        car.crestCooldown <= 0 &&
+        absV > 14 &&
+        car.climbSlope > 0.15 &&
+        slopeNow < 0.1 &&
+        slopeNow < car.climbSlope * 0.45
+      ) {
+        car.airborne = true;
+        car.vy = Math.max(car.vy, car.climbSlope * absV * 1.35 + absV * 0.05);
+        car.pos.y = support.y + 0.02;
+        car.crestCooldown = 1.2;
+        car.climbSlope = 0;
+      }
+    }
+  }
+
+  car.suspVy += (-120 * car.suspY - 14 * car.suspVy) * dt;
+  car.suspY = clamp(car.suspY + car.suspVy * dt, -0.35, 0.22);
+  if ((car.suspY <= -0.35 && car.suspVy < 0) || (car.suspY >= 0.22 && car.suspVy > 0)) {
+    car.suspVy *= 0.4;
+  }
 
   const passingSpeed = car.totalSpeed;
   const nearby = queryColliderNearby(car.pos.x, car.pos.z);
@@ -2154,15 +2320,17 @@ function updateCar(dt) {
 
   car.totalSpeed = Math.hypot(car.vel.x, car.vel.y);
 
-  car.wheelSpin += vF * dt / car.wheelRadius;
+  const spinFactor = car.airborne ? 0.9 : 1 + car.mud * 1.4;
+  car.wheelSpin += (vF * dt / car.wheelRadius) * spinFactor;
   for (const w of wheels) {
     w.spin.rotation.x = car.wheelSpin;
     w.steer.rotation.y = w.front ? car.steer * 0.95 : 0;
   }
 
-  if (car.totalSpeed > 6) {
+  if (!car.airborne && car.totalSpeed > 6) {
     const sliding = hand || Math.abs(vL) > 4;
-    dustAcc += dt * (6 + car.totalSpeed * 2.1) * (sliding ? 1.9 : 1);
+    const muddy = car.mud > 0.25;
+    dustAcc += dt * (6 + car.totalSpeed * 2.1) * (sliding ? 1.9 : 1) * (1 + car.mud * 1.6);
     while (dustAcc > 1) {
       dustAcc -= 1;
       const side = Math.random() < 0.5 ? -1 : 1;
@@ -2173,8 +2341,9 @@ function updateCar(dt) {
         terrainHeight(bx, bz) + 0.35,
         bz,
         -nf.x * (1.5 + Math.random() * 3) - nr.x * vL * 0.35 + nr.x * side * Math.random() * 1.6 + (Math.random() - 0.5) * 1.4,
-        1.4 + Math.random() * 1.8,
+        1.4 + Math.random() * 1.8 + (muddy ? 0.8 : 0),
         -nf.y * (1.5 + Math.random() * 3) - nr.y * vL * 0.35 + nr.y * side * Math.random() * 1.6 + (Math.random() - 0.5) * 1.4,
+        muddy ? DUST_MUD : DUST_TAN,
       );
     }
   }
@@ -2186,31 +2355,47 @@ function updateCarVisual(dt) {
   const rightX = Math.cos(car.heading);
   const rightZ = -Math.sin(car.heading);
   const p = car.pos;
+  const grounded = !car.airborne;
 
   const hF = terrainHeight(p.x + fwdX * 1.6, p.z + fwdZ * 1.6);
   const hB = terrainHeight(p.x - fwdX * 1.6, p.z - fwdZ * 1.6);
   const hR = terrainHeight(p.x + rightX * 1.1, p.z + rightZ * 1.1);
   const hL = terrainHeight(p.x - rightX * 1.1, p.z - rightZ * 1.1);
 
-  const pitchT =
-    Math.atan2(hB - hF, 3.2) +
-    clamp(-car.speed * 0.0035, -0.045, 0.045) +
-    clamp(-car.bounceVel * 0.02, -0.12, 0.12);
-  const rollT =
-    Math.atan2(hR - hL, 2.2) +
-    clamp(-car.steer * car.totalSpeed * 0.0022, -0.07, 0.07) +
-    clamp(car.slip * 0.006, -0.1, 0.1);
+  const speedPitch = clamp(-car.speed * 0.0035, -0.045, 0.045);
+  const pitchT = grounded
+    ? Math.atan2(hB - hF, 3.2) + speedPitch + clamp(-car.bounceVel * 0.02 - car.suspVy * 0.02, -0.14, 0.14)
+    : clamp(-car.vy * 0.022, -0.3, 0.3) + speedPitch * 0.5;
+  const rollT = grounded
+    ? Math.atan2(hR - hL, 2.2) +
+      clamp(-car.steer * car.totalSpeed * 0.0022, -0.07, 0.07) +
+      clamp(car.slip * 0.006, -0.1, 0.1)
+    : clamp(car.slip * 0.004 - car.steer * 0.08, -0.12, 0.12);
 
-  car.pitch = damp(car.pitch, pitchT, 9, dt);
-  car.roll = damp(car.roll, rollT, 9, dt);
+  const damping = grounded ? 9 : 3.5;
+  car.pitch = damp(car.pitch, pitchT, damping, dt);
+  car.roll = damp(car.roll, rollT, damping, dt);
 
-  const avgY = (hF + hB + hR + hL) / 4 + car.bounce;
-  carGroup.position.set(p.x, avgY, p.z);
+  const bodyY = car.pos.y + car.suspY + car.bounce - car.sink;
+  carGroup.position.set(p.x, bodyY, p.z);
   carGroup.rotation.set(car.pitch, car.heading, car.roll);
 
-  carShadow.position.set(p.x, terrainHeight(p.x, p.z) + 0.14, p.z);
+  for (const w of wheels) {
+    let target = -0.1;
+    if (grounded) {
+      const wx = p.x + fwdX * w.baseZ + rightX * w.baseX;
+      const wz = p.z + fwdZ * w.baseZ + rightZ * w.baseX;
+      target = clamp(terrainHeight(wx, wz) - car.pos.y, -0.15, 0.15) * 0.85;
+    }
+    w.suspY = damp(w.suspY, target, 16, dt);
+    w.steer.position.y = w.baseY + w.suspY;
+  }
+
+  const groundAtCenter = terrainHeight(p.x, p.z);
+  carShadow.position.set(p.x, groundAtCenter + 0.14, p.z);
   const camDist = camera.position.distanceTo(carGroup.position);
-  carShadow.material.opacity = clamp(1.1 - camDist * 0.006, 0.35, 0.9);
+  const airFade = clamp(1 - Math.max(0, car.pos.y - groundAtCenter) * 0.16, 0.12, 1);
+  carShadow.material.opacity = clamp((1.1 - camDist * 0.006) * airFade, 0.1, 0.9);
 }
 
 function updateCamera(dt) {
@@ -2363,6 +2548,15 @@ function drawMinimap(time) {
   ctx.moveTo(6, c);
   ctx.lineTo(size - 6, c);
   ctx.stroke();
+
+  ctx.save();
+  ctx.fillStyle = 'rgba(74,53,33,0.6)';
+  for (const m of MUD_PATCHES) {
+    ctx.beginPath();
+    ctx.arc(mx(m.x), my(m.z), m.r * scale, 0, TAU);
+    ctx.fill();
+  }
+  ctx.restore();
 
   ctx.save();
   ctx.translate(mx(GARAGE.x), my(GARAGE.z));
