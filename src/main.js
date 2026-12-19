@@ -1332,7 +1332,7 @@ function buildBuggy(group, detail = 1) {
   addBox(0.5, 0.5, 0.3, hubMat, 0, 1.36, -1.98);
   addBox(1.25, 0.16, 0.26, darkMat, 0, 1.42, 0.38);
   const steering = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.028, 6, 16), darkMat);
-  steering.position.set(-0.34, 1.56, 0.2);
+  steering.position.set(0.34, 1.56, 0.2);
   steering.rotation.x = -0.35;
   group.add(steering);
 
@@ -1513,7 +1513,7 @@ function buildWagon(group, detail = 1) {
   addBox(0.44, 0.13, 0.03, plateMat, 0, 0.84, -2.47);
   addBox(1.45, 0.18, 0.24, trimMat, 0, 1.42, 0.72);
   const steering = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.03, 6, 16), trimMat);
-  steering.position.set(-0.42, 1.56, 0.5);
+  steering.position.set(0.42, 1.56, 0.5);
   steering.rotation.x = -0.35;
   group.add(steering);
 
@@ -1617,7 +1617,7 @@ const VEHICLES = {
       wheelRadius: 0.64,
     },
     shadow: { w: 5.4, d: 7.4 },
-    cockpit: { x: -0.34, y: 1.69, z: -0.18 },
+    cockpit: { x: 0.34, y: 1.69, z: -0.18 },
     hood: { x: 0, y: 1.58, z: 1.12 },
     build: buildBuggy,
   },
@@ -1640,7 +1640,7 @@ const VEHICLES = {
       wheelRadius: 0.7,
     },
     shadow: { w: 5.9, d: 8.4 },
-    cockpit: { x: -0.42, y: 1.7, z: -0.15 },
+    cockpit: { x: 0.42, y: 1.7, z: -0.15 },
     hood: { x: 0, y: 1.6, z: 1.18 },
     build: buildWagon,
   },
