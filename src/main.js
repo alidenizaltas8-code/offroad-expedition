@@ -16,6 +16,7 @@ const QUALITY_KEY = 'offroad-expedition-quality';
 const QUALITY_PRESETS = {
   low: {
     label: 'Düşük grafik',
+    detail: 0,
     maxPixelRatio: 1,
     shadows: false,
     shadowSize: 1024,
@@ -27,6 +28,7 @@ const QUALITY_PRESETS = {
   },
   medium: {
     label: 'Orta grafik',
+    detail: 1,
     maxPixelRatio: 1.5,
     shadows: true,
     shadowSize: 1024,
@@ -38,6 +40,7 @@ const QUALITY_PRESETS = {
   },
   high: {
     label: 'Yüksek grafik',
+    detail: 2,
     maxPixelRatio: 2,
     shadows: true,
     shadowSize: 2048,
@@ -1272,7 +1275,9 @@ enableStaticShadows();
 
 const wheels = [];
 
-function buildBuggy(group) {
+function buildBuggy(group, detail = 1) {
+  const low = detail <= 0;
+  const high = detail >= 2;
   const bodyMat = new THREE.MeshStandardMaterial({ color: 0xe8752a, roughness: 0.45, metalness: 0.35 });
   const darkMat = new THREE.MeshStandardMaterial({ color: 0x1d2426, roughness: 0.7, metalness: 0.4 });
   const glassMat = new THREE.MeshStandardMaterial({ color: 0x1b3038, roughness: 0.2, metalness: 0.7 });
@@ -1304,26 +1309,58 @@ function buildBuggy(group) {
   addBox(2.08, 0.22, 0.3, darkMat, 0, 0.86, -1.72);
   addBox(1.55, 0.62, 1.45, glassMat, 0, 1.56, -0.25);
   addBox(1.72, 0.12, 1.72, bodyMat, 0, 1.88, -0.25);
-  addBox(0.1, 0.62, 0.1, darkMat, 0.78, 1.6, 0.5);
-  addBox(0.1, 0.62, 0.1, darkMat, -0.78, 1.6, 0.5);
-  addBox(0.1, 0.62, 0.1, darkMat, 0.78, 1.6, -1.0);
-  addBox(0.1, 0.62, 0.1, darkMat, -0.78, 1.6, -1.0);
-  addBox(2.3, 0.16, 0.2, darkMat, 0, 2.02, 0.72);
-  for (let i = 0; i < 4; i++) addBox(0.26, 0.16, 0.2, lightMat, -0.72 + i * 0.48, 2.14, 0.72);
+  if (!low) {
+    addBox(0.1, 0.62, 0.1, darkMat, 0.78, 1.6, 0.5);
+    addBox(0.1, 0.62, 0.1, darkMat, -0.78, 1.6, 0.5);
+    addBox(0.1, 0.62, 0.1, darkMat, 0.78, 1.6, -1.0);
+    addBox(0.1, 0.62, 0.1, darkMat, -0.78, 1.6, -1.0);
+    addBox(2.3, 0.16, 0.2, darkMat, 0, 2.02, 0.72);
+    for (let i = 0; i < 4; i++) addBox(0.26, 0.16, 0.2, lightMat, -0.72 + i * 0.48, 2.14, 0.72);
+  }
   addBox(0.34, 0.2, 0.1, lightMat, 0.62, 1.18, 1.83);
   addBox(0.34, 0.2, 0.1, lightMat, -0.62, 1.18, 1.83);
   addBox(0.3, 0.14, 0.08, tailMat, 0.62, 1.12, -1.72);
   addBox(0.3, 0.14, 0.08, tailMat, -0.62, 1.12, -1.72);
-  addBox(0.42, 0.42, 0.24, darkMat, 0.76, 1.55, 1.16);
-  addBox(0.42, 0.42, 0.24, darkMat, -0.76, 1.55, 1.16);
+  if (!low) {
+    addBox(0.42, 0.42, 0.24, darkMat, 0.76, 1.55, 1.16);
+    addBox(0.42, 0.42, 0.24, darkMat, -0.76, 1.55, 1.16);
+  }
   addBox(0.9, 0.3, 0.9, darkMat, 0, 1.36, -1.5);
   addBox(0.5, 0.5, 0.3, hubMat, 0, 1.36, -1.98);
 
-  const tireGeo = new THREE.CylinderGeometry(0.64, 0.64, 0.54, 16);
+  if (high) {
+    for (const sx of [-1, 1]) {
+      addBox(0.32, 0.12, 1.22, darkMat, sx * 1.12, 1.3, 1.28);
+      addBox(0.32, 0.12, 1.22, darkMat, sx * 1.12, 1.3, -1.28);
+      addBox(0.08, 0.4, 0.1, darkMat, sx * 1.14, 1.12, 1.86);
+      addBox(0.08, 0.4, 0.1, darkMat, sx * 1.14, 1.12, -1.86);
+      addBox(0.06, 0.05, 0.2, darkMat, sx * 0.86, 1.64, 0.68);
+      addBox(0.16, 0.12, 0.08, bodyMat, sx * 0.97, 1.68, 0.76);
+      addBox(0.05, 0.26, 1.0, darkMat, sx * 1.01, 1.04, 0.0);
+      addBox(0.16, 0.16, 0.14, lightMat, sx * 1.02, 1.86, 0.72);
+      addBox(0.5, 0.32, 0.06, darkMat, sx * 1.08, 0.5, -1.82);
+      const bar = addBox(0.07, 0.07, 1.82, darkMat, sx * 0.78, 1.8, -0.12);
+      bar.rotation.x = -0.24;
+    }
+    addBox(2.06, 0.09, 0.09, darkMat, 0, 0.7, 2.04);
+    addBox(2.06, 0.09, 0.09, darkMat, 0, 0.96, 2.04);
+    for (const sx of [-0.8, 0, 0.8]) addBox(0.09, 0.4, 0.09, darkMat, sx, 0.84, 2.04);
+    addBox(1.1, 0.06, 0.8, hubMat, 0, 0.66, 1.0);
+    addBox(0.07, 0.07, 0.6, darkMat, 0.45, 0.78, -2.05);
+    addBox(0.025, 0.8, 0.025, darkMat, -0.84, 2.05, -1.25);
+    addBox(0.16, 0.12, 0.2, hubMat, 0.45, 0.74, -1.92);
+  }
+
+  const tireSeg = low ? 10 : high ? 24 : 16;
+  const hubSeg = low ? 7 : high ? 14 : 10;
+  const treadCount = low ? 3 : high ? 10 : 6;
+  const tireGeo = new THREE.CylinderGeometry(0.64, 0.64, 0.54, tireSeg);
   tireGeo.rotateZ(Math.PI / 2);
-  const hubGeo = new THREE.CylinderGeometry(0.3, 0.3, 0.56, 10);
+  const hubGeo = new THREE.CylinderGeometry(0.3, 0.3, 0.56, hubSeg);
   hubGeo.rotateZ(Math.PI / 2);
   const treadGeo = new THREE.BoxGeometry(0.6, 0.1, 0.32);
+  const rimGeo = high ? new THREE.TorusGeometry(0.4, 0.035, 6, 20) : null;
+  if (rimGeo) rimGeo.rotateY(Math.PI / 2);
   const positions = [
     [-1.08, 0.64, 1.28, true],
     [1.08, 0.64, 1.28, true],
@@ -1336,12 +1373,19 @@ function buildBuggy(group) {
     const spin = new THREE.Group();
     spin.add(new THREE.Mesh(tireGeo, tireMat));
     spin.add(new THREE.Mesh(hubGeo, hubMat));
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < treadCount; i++) {
       const t = new THREE.Mesh(treadGeo, tireMat);
-      const ang = (i / 6) * TAU;
+      const ang = (i / treadCount) * TAU;
       t.position.set(0, Math.cos(ang) * 0.64, Math.sin(ang) * 0.64);
       t.rotation.x = ang;
       spin.add(t);
+    }
+    if (high) {
+      for (const side of [-1, 1]) {
+        const rim = new THREE.Mesh(rimGeo, hubMat);
+        rim.position.x = side * 0.272;
+        spin.add(rim);
+      }
     }
     steerGroup.add(spin);
     group.add(steerGroup);
@@ -1366,7 +1410,9 @@ function makeWagonBadgeTexture() {
   return tex;
 }
 
-function buildWagon(group) {
+function buildWagon(group, detail = 1) {
+  const low = detail <= 0;
+  const high = detail >= 2;
   const paintMat = new THREE.MeshStandardMaterial({ color: 0xd8d1b8, roughness: 0.55, metalness: 0.25 });
   const trimMat = new THREE.MeshStandardMaterial({ color: 0x262b2d, roughness: 0.8, metalness: 0.2 });
   const chromeMat = new THREE.MeshStandardMaterial({ color: 0xc3c8cc, roughness: 0.3, metalness: 0.85 });
@@ -1409,32 +1455,39 @@ function buildWagon(group) {
   addBox(1.46, 0.4, 0.06, glassMat, 0, 1.7, -2.26);
 
   for (const sx of [-1, 1]) {
-    for (const pz of [1.0, -0.3, -1.9]) {
-      addBox(0.07, 0.6, 0.1, trimMat, sx * 0.855, 1.64, pz);
+    addBox(0.07, 0.6, 0.1, trimMat, sx * 0.855, 1.64, 1.0);
+    if (!low) {
+      for (const pz of [-0.3, -1.9]) {
+        addBox(0.07, 0.6, 0.1, trimMat, sx * 0.855, 1.64, pz);
+      }
+      addBox(0.05, 0.07, 4.2, chromeMat, sx * 0.965, 1.0, 0);
+      addBox(0.16, 0.05, 0.07, chromeMat, sx * 0.975, 1.3, 0.25);
+      addBox(0.16, 0.05, 0.07, chromeMat, sx * 0.975, 1.3, -0.85);
+      addBox(0.06, 0.12, 0.06, trimMat, sx * 0.98, 1.46, 0.98);
+      addBox(0.18, 0.12, 0.1, trimMat, sx * 1.03, 1.5, 0.95);
+      addBox(0.34, 0.34, 0.05, trimMat, sx * 0.98, 0.42, 0.95);
+      addBox(0.34, 0.34, 0.05, trimMat, sx * 0.98, 0.42, -2.0);
     }
-    addBox(0.05, 0.07, 4.2, chromeMat, sx * 0.965, 1.0, 0);
-    addBox(0.16, 0.05, 0.07, chromeMat, sx * 0.975, 1.3, 0.25);
-    addBox(0.16, 0.05, 0.07, chromeMat, sx * 0.975, 1.3, -0.85);
-    addBox(0.06, 0.12, 0.06, trimMat, sx * 0.98, 1.46, 0.98);
-    addBox(0.18, 0.12, 0.1, trimMat, sx * 1.03, 1.5, 0.95);
     for (const wz of [1.48, -1.48]) {
       addBox(0.18, 0.26, 0.95, trimMat, sx * 0.98, 1.16, wz);
     }
-    addBox(0.34, 0.34, 0.05, trimMat, sx * 0.98, 0.42, 0.95);
-    addBox(0.34, 0.34, 0.05, trimMat, sx * 0.98, 0.42, -2.0);
     addBox(0.1, 0.18, 3.0, trimMat, sx * 0.94, 0.78, 0);
   }
 
-  for (const sx of [-1, 1]) {
-    addBox(0.07, 0.08, 2.7, chromeMat, sx * 0.66, 2.08, -0.5);
-  }
-  for (const rz of [-1.7, -0.6, 0.5]) {
-    addBox(1.45, 0.06, 0.1, chromeMat, 0, 2.12, rz);
+  if (!low) {
+    for (const sx of [-1, 1]) {
+      addBox(0.07, 0.08, 2.7, chromeMat, sx * 0.66, 2.08, -0.5);
+    }
+    for (const rz of [-1.7, -0.6, 0.5]) {
+      addBox(1.45, 0.06, 0.1, chromeMat, 0, 2.12, rz);
+    }
   }
 
   addBox(1.5, 0.36, 0.14, trimMat, 0, 1.13, 2.27);
-  for (const gy of [1.02, 1.12, 1.22]) {
-    addBox(1.4, 0.045, 0.05, chromeMat, 0, gy, 2.35);
+  if (!low) {
+    for (const gy of [1.02, 1.12, 1.22]) {
+      addBox(1.4, 0.045, 0.05, chromeMat, 0, gy, 2.35);
+    }
   }
   for (const hx of [-0.63, -0.3, 0.3, 0.63]) {
     addBox(0.3, 0.22, 0.07, lightMat, hx, 1.22, 2.34);
@@ -1451,19 +1504,54 @@ function buildWagon(group) {
   addBox(2.02, 0.2, 0.24, chromeMat, 0, 0.84, -2.34);
   addBox(0.44, 0.13, 0.03, plateMat, 0, 0.84, -2.47);
 
-  const badge = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.55, 0.2),
-    new THREE.MeshBasicMaterial({ map: makeWagonBadgeTexture(), transparent: true, depthWrite: false }),
-  );
-  badge.position.set(0, 1.14, -2.29);
-  badge.rotation.y = Math.PI;
-  group.add(badge);
+  if (!low) {
+    const badge = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.55, 0.2),
+      new THREE.MeshBasicMaterial({ map: makeWagonBadgeTexture(), transparent: true, depthWrite: false }),
+    );
+    badge.position.set(0, 1.14, -2.29);
+    badge.rotation.y = Math.PI;
+    group.add(badge);
+  }
 
-  const tireGeo = new THREE.CylinderGeometry(0.7, 0.7, 0.55, 18);
+  if (high) {
+    for (const sx of [-1, 1]) {
+      addBox(0.06, 0.06, 3.1, chromeMat, sx * 0.68, 2.26, -0.45);
+      for (const rz of [-1.85, -0.45, 0.95]) {
+        addBox(0.05, 0.16, 0.05, chromeMat, sx * 0.68, 2.17, rz);
+      }
+      addBox(0.16, 0.05, 0.05, chromeMat, sx * 0.99, 1.44, 1.0);
+      addBox(0.1, 0.13, 0.2, trimMat, sx * 1.1, 1.46, 1.0);
+      addBox(0.04, 0.04, 2.95, chromeMat, sx * 0.86, 1.92, -0.45);
+      for (const hz of [0.35, -0.85]) {
+        addBox(0.05, 0.05, 0.24, chromeMat, sx * 0.975, 1.3, hz);
+      }
+      addBox(0.16, 0.1, 0.07, lightMat, sx * 0.72, 0.96, 2.36);
+      addBox(0.36, 0.36, 0.05, trimMat, sx * 0.98, 0.5, -1.98);
+      addBox(0.03, 0.07, 1.6, chromeMat, sx * 0.97, 0.9, -0.3);
+    }
+    for (const rz of [-1.85, -0.45, 0.95]) {
+      addBox(1.3, 0.06, 0.06, chromeMat, 0, 2.26, rz);
+    }
+    addBox(0.95, 0.26, 1.75, trimMat, 0, 2.4, -0.5);
+    addBox(0.99, 0.05, 0.08, chromeMat, 0, 2.55, -1.15);
+    addBox(0.99, 0.05, 0.08, chromeMat, 0, 2.55, 0.15);
+    addBox(0.08, 0.08, 0.55, chromeMat, 0.55, 0.6, -2.32);
+    addBox(0.12, 0.14, 0.3, trimMat, 0, 0.66, -2.44);
+    addBox(0.02, 0.75, 0.02, trimMat, -0.72, 2.32, -1.85);
+    addBox(0.46, 0.03, 0.04, trimMat, 0.05, 1.44, -2.29);
+  }
+
+  const tireSeg = low ? 12 : high ? 28 : 18;
+  const hubSeg = low ? 8 : high ? 16 : 12;
+  const treadCount = low ? 4 : high ? 10 : 7;
+  const tireGeo = new THREE.CylinderGeometry(0.7, 0.7, 0.55, tireSeg);
   tireGeo.rotateZ(Math.PI / 2);
-  const hubGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.57, 12);
+  const hubGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.57, hubSeg);
   hubGeo.rotateZ(Math.PI / 2);
   const treadGeo = new THREE.BoxGeometry(0.58, 0.1, 0.34);
+  const rimGeo = high ? new THREE.TorusGeometry(0.44, 0.035, 6, 20) : null;
+  if (rimGeo) rimGeo.rotateY(Math.PI / 2);
   const positions = [
     [-1.03, 0.7, 1.48, true],
     [1.03, 0.7, 1.48, true],
@@ -1476,12 +1564,19 @@ function buildWagon(group) {
     const spin = new THREE.Group();
     spin.add(new THREE.Mesh(tireGeo, tireMat));
     spin.add(new THREE.Mesh(hubGeo, hubMat));
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < treadCount; i++) {
       const t = new THREE.Mesh(treadGeo, tireMat);
-      const ang = (i / 7) * TAU;
+      const ang = (i / treadCount) * TAU;
       t.position.set(0, Math.cos(ang) * 0.7, Math.sin(ang) * 0.7);
       t.rotation.x = ang;
       spin.add(t);
+    }
+    if (high) {
+      for (const side of [-1, 1]) {
+        const rim = new THREE.Mesh(rimGeo, hubMat);
+        rim.position.x = side * 0.277;
+        spin.add(rim);
+      }
     }
     steerGroup.add(spin);
     group.add(steerGroup);
@@ -1547,7 +1642,8 @@ const carGroup = new THREE.Group();
 carGroup.rotation.order = 'YXZ';
 scene.add(carGroup);
 const initialVehicle = VEHICLES[selectedVehicleId];
-initialVehicle.build(carGroup);
+let carDetail = initialQuality.detail;
+initialVehicle.build(carGroup, carDetail);
 
 function enableCarShadows() {
   carGroup.traverse((obj) => {
@@ -1673,6 +1769,11 @@ function applyQuality(id, announce = false) {
   if (bushesMesh) bushesMesh.count = Math.max(0, Math.round(bushPlaced * q.bushes));
   for (const m of puddleMeshes) m.visible = q.puddles;
 
+  if (carDetail !== q.detail) {
+    carDetail = q.detail;
+    rebuildCarModel();
+  }
+
   try {
     localStorage.setItem(QUALITY_KEY, id);
   } catch (err) {
@@ -1688,10 +1789,17 @@ function applyVehicle(id, announce = false) {
     if (spec) refreshVehicleButtons();
     return;
   }
+  const carrying = crateGroup.parent === carGroup;
+  if (carrying) carGroup.remove(crateGroup);
   disposeCarGroup();
   wheels.length = 0;
-  spec.build(carGroup);
+  spec.build(carGroup, carDetail);
   enableCarShadows();
+  if (carrying) {
+    carGroup.add(crateGroup);
+    crateGroup.position.set(0, 2.75, -0.55);
+    crateGroup.rotation.set(0, 0, 0);
+  }
   car.spec = spec;
   car.stats = spec.stats;
   car.radius = spec.stats.radius;
@@ -1705,6 +1813,20 @@ function applyVehicle(id, announce = false) {
     void err;
   }
   if (announce) toast(`${spec.name} seçildi`, 1200);
+}
+
+function rebuildCarModel() {
+  const carrying = crateGroup.parent === carGroup;
+  if (carrying) carGroup.remove(crateGroup);
+  disposeCarGroup();
+  wheels.length = 0;
+  car.spec.build(carGroup, carDetail);
+  enableCarShadows();
+  if (carrying) {
+    carGroup.add(crateGroup);
+    crateGroup.position.set(0, 2.75, -0.55);
+    crateGroup.rotation.set(0, 0, 0);
+  }
 }
 
 const dustMax = 240;
