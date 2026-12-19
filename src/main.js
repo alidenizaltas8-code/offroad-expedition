@@ -160,6 +160,8 @@ const dom = {
   speedo: $('#speedo'),
   minimap: $('#minimap'),
   mute: $('#btn-mute'),
+  btnFullscreen: $('#btn-fullscreen'),
+  btnFullscreenMenu: $('#btn-fullscreen-menu'),
   pause: $('#btn-pause'),
   overlayStart: $('#overlay-start'),
   overlayPause: $('#overlay-pause'),
@@ -3196,6 +3198,47 @@ function updateHudTimer() {
   dom.timer.textContent = formatTime(elapsed);
 }
 
+const canFullscreen = !!(
+  document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen
+);
+
+function isFullscreen() {
+  return !!(document.fullscreenElement || document.webkitFullscreenElement);
+}
+
+function refreshFullscreenButtons() {
+  const active = isFullscreen();
+  if (dom.btnFullscreen) dom.btnFullscreen.textContent = active ? 'ÇIK' : 'TAM';
+  if (dom.btnFullscreenMenu) dom.btnFullscreenMenu.textContent = active ? 'TAM EKRANDAN ÇIK' : 'TAM EKRAN';
+  if (dom.btnFullscreen) dom.btnFullscreen.classList.toggle('active', active);
+}
+
+async function toggleFullscreen() {
+  if (!canFullscreen) return;
+  try {
+    if (isFullscreen()) {
+      if (document.exitFullscreen) await document.exitFullscreen();
+      else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+    } else {
+      const el = document.documentElement;
+      if (el.requestFullscreen) await el.requestFullscreen({ navigationUI: 'hide' });
+      else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+    }
+  } catch (err) {
+    void err;
+    toast('Tam ekran açılamadı', 1400);
+  }
+  refreshFullscreenButtons();
+}
+
+if (!canFullscreen) {
+  if (dom.btnFullscreen) dom.btnFullscreen.style.display = 'none';
+  if (dom.btnFullscreenMenu) dom.btnFullscreenMenu.style.display = 'none';
+} else {
+  document.addEventListener('fullscreenchange', refreshFullscreenButtons);
+  document.addEventListener('webkitfullscreenchange', refreshFullscreenButtons);
+}
+
 function bindInputs() {
   window.addEventListener('keydown', (e) => {
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
@@ -3203,6 +3246,7 @@ function bindInputs() {
     if (e.repeat) return;
     if (e.code === 'KeyR') respawn();
     if (e.code === 'KeyC' && (state === 'playing' || state === 'paused')) resetCameraRig(true);
+    if (e.code === 'KeyF') toggleFullscreen();
     if (e.code === 'KeyP' || e.code === 'Escape') {
       if (state === 'garage') closeGarage();
       else togglePause();
@@ -3324,6 +3368,8 @@ function bindInputs() {
     btn.addEventListener('click', () => applyQuality(btn.dataset.quality, state === 'playing'));
   });
   dom.btnGarageClose.addEventListener('click', closeGarage);
+  if (dom.btnFullscreen) dom.btnFullscreen.addEventListener('click', toggleFullscreen);
+  if (dom.btnFullscreenMenu) dom.btnFullscreenMenu.addEventListener('click', toggleFullscreen);
   dom.btnStartRace.addEventListener('click', () => startGame('race'));
   dom.btnStartFree.addEventListener('click', () => startGame('freestyle'));
   dom.btnAgain.addEventListener('click', () => startGame('race'));
@@ -3357,6 +3403,7 @@ if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) documen
 
 bindInputs();
 refreshVehicleButtons();
+refreshFullscreenButtons();
 applyQuality(qualityId);
 resetCarTo(0, 0, 0);
 

@@ -118,6 +118,7 @@ body.playing #hud, body.paused #hud, body.finished #hud, body.garage #hud { opac
 }
 .icon-btn:hover { color: #fff; border-color: rgba(255, 139, 61, 0.55); }
 .icon-btn:active { transform: scale(0.94); }
+.icon-btn.active { color: var(--accent-2); border-color: rgba(255, 139, 61, 0.6); }
 
 #minimap-wrap {
   position: absolute;
@@ -305,6 +306,9 @@ h2 {
   cursor: pointer;
 }
 .ghost:hover { color: #fff; border-color: rgba(255, 255, 255, 0.3); }
+
+.menu-tools { display: flex; justify-content: center; margin-top: 12px; }
+.menu-tools .ghost { width: auto; margin: 0; padding: 9px 20px; font-size: 10px; }
 
 .mode-select {
   display: grid;
