@@ -2,6 +2,7 @@
   --accent: #ff8b3d;
   --accent-2: #ffb066;
   --teal: #2ee6cf;
+  --gold: #ffd166;
   --ink: #0c1512;
   --glass: rgba(10, 20, 17, 0.62);
   --glass-2: rgba(12, 24, 20, 0.86);
@@ -97,6 +98,7 @@ body.playing #hud, body.paused #hud, body.finished #hud, body.garage #hud { opac
 
 .stat-label { font-size: 9px; font-weight: 700; letter-spacing: 0.22em; color: var(--muted); }
 .stat strong { font-family: var(--mono); font-size: 17px; font-weight: 700; letter-spacing: 0.04em; color: #fff; }
+#stat-coins strong { color: var(--gold); }
 .stat .dim { color: var(--muted); }
 
 .top-actions { display: flex; gap: 8px; pointer-events: auto; flex-wrap: wrap; justify-content: flex-end; }
@@ -151,9 +153,10 @@ body.playing #hud, body.paused #hud, body.finished #hud, body.garage #hud { opac
 #speedo { width: 100%; height: 100%; display: block; }
 
 #toast {
-  position: absolute;
+  position: fixed;
   top: 27%;
   left: 50%;
+  z-index: 30;
   transform: translate(-50%, 14px);
   padding: 12px 26px;
   border-radius: 999px;
@@ -373,9 +376,17 @@ h2 {
   opacity: 0.85;
 }
 
+.coin-line { color: var(--gold); opacity: 1; }
+.coin-line strong,
+.garage-balance strong,
+[data-coins] {
+  color: var(--gold);
+  font-family: var(--mono);
+}
+
 .vehicle-options {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -413,6 +424,32 @@ h2 {
   line-height: 1.35;
 }
 
+.vehicle-btn.locked,
+.garage-card.locked {
+  border-style: dashed;
+  opacity: 0.82;
+}
+.vehicle-btn.locked:hover,
+.garage-card.locked:hover { border-color: rgba(255, 209, 102, 0.5); }
+.vehicle-btn.locked .vehicle-name,
+.garage-card.locked .garage-name { color: var(--muted); }
+.vehicle-btn.locked::after,
+.garage-card.locked::after {
+  content: "KİLİTLİ · " attr(data-price) " COIN";
+  display: inline-block;
+  align-self: flex-start;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(255, 209, 102, 0.1);
+  border: 1px solid rgba(255, 209, 102, 0.32);
+  color: var(--gold);
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+.garage-card.locked::after { content: "SATIN AL · " attr(data-price) " COIN"; }
+
 .vehicle-options.quality-options { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .quality-options .vehicle-btn { padding: 9px 8px; align-items: center; text-align: center; gap: 2px; }
 .quality-options .vehicle-name { font-size: 10px; letter-spacing: 0.06em; }
@@ -420,6 +457,22 @@ h2 {
 .pause-quality { margin: 0 0 14px; }
 
 .garage-panel .lead { margin-bottom: 16px; }
+
+.garage-balance {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 14px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: rgba(255, 209, 102, 0.1);
+  border: 1px solid rgba(255, 209, 102, 0.32);
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+}
+.garage-balance strong { font-size: 14px; }
 
 .garage-options {
   display: flex;
@@ -528,9 +581,9 @@ h2 {
 
 .touch-note { margin-top: 10px; font-size: 10.5px; color: rgba(169, 189, 178, 0.65); letter-spacing: 0.04em; }
 
-.result-row { display: flex; gap: 12px; margin: 8px 0 18px; }
+.result-row { display: flex; flex-wrap: wrap; gap: 12px; margin: 8px 0 18px; }
 .result {
-  flex: 1;
+  flex: 1 1 82px;
   padding: 16px 12px;
   border-radius: 14px;
   background: rgba(255, 255, 255, 0.045);
@@ -538,6 +591,7 @@ h2 {
 }
 .result span { display: block; font-size: 9px; font-weight: 800; letter-spacing: 0.24em; color: var(--muted); margin-bottom: 7px; }
 .result strong { font-family: var(--mono); font-size: clamp(20px, 4vw, 28px); color: #fff; }
+#end-coins { color: var(--gold); }
 
 .record {
   display: inline-block;

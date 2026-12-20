@@ -191,6 +191,7 @@ const dom = {
   startBest: $('#start-best'),
   endTime: $('#end-time'),
   endBest: $('#end-best'),
+  endCoins: $('#end-coins'),
   endTag: $('#end-tag'),
   record: $('#record'),
   btnStartRace: $('#btn-start-race'),
@@ -1708,11 +1709,195 @@ function buildWagon(group, detail = 1) {
   }
 }
 
+function buildPickup(group, detail = 1) {
+  const low = detail <= 0;
+  const high = detail >= 2;
+  const paintMat = new THREE.MeshStandardMaterial({ color: 0x2f6f8a, roughness: 0.5, metalness: 0.3 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: 0x23282a, roughness: 0.82, metalness: 0.2 });
+  const chromeMat = new THREE.MeshStandardMaterial({ color: 0xc3c8cc, roughness: 0.32, metalness: 0.82 });
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0x1b3038, roughness: 0.18, metalness: 0.7 });
+  const tireMat = new THREE.MeshStandardMaterial({ color: 0x16181a, roughness: 0.95 });
+  const hubMat = new THREE.MeshStandardMaterial({ color: 0xc3c8cc, roughness: 0.36, metalness: 0.78 });
+  const lightMat = new THREE.MeshStandardMaterial({
+    color: 0xfff2b0,
+    emissive: 0xffe27a,
+    emissiveIntensity: 1.55,
+    roughness: 0.3,
+  });
+  const indicatorMat = new THREE.MeshStandardMaterial({
+    color: 0xffa63a,
+    emissive: 0xff8a1e,
+    emissiveIntensity: 1.05,
+    roughness: 0.4,
+  });
+  const tailMat = new THREE.MeshStandardMaterial({
+    color: 0xd23a2c,
+    emissive: 0xff2211,
+    emissiveIntensity: 1.0,
+    roughness: 0.4,
+  });
+  const plateMat = new THREE.MeshStandardMaterial({ color: 0xe8e6da, roughness: 0.7 });
+
+  const addBox = (w, h, d, mat, x, y, z) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z);
+    group.add(m);
+    return m;
+  };
+
+  addBox(1.86, 0.3, 4.3, trimMat, 0, 0.68, 0);
+  addBox(1.98, 0.56, 4.4, paintMat, 0, 1.04, 0);
+  addBox(1.86, 0.16, 1.3, paintMat, 0, 1.4, 1.5);
+  addBox(1.84, 0.12, 1.7, paintMat, 0, 1.34, 0.16);
+  addBox(1.82, 0.62, 1.66, glassMat, 0, 1.68, 0.16);
+  addBox(1.86, 0.14, 1.78, paintMat, 0, 2.05, 0.16);
+  addBox(1.82, 0.62, 0.12, paintMat, 0, 1.7, -0.72);
+  addBox(1.8, 0.08, 1.86, trimMat, 0, 1.34, -1.5);
+  addBox(0.1, 0.4, 1.9, paintMat, 0.9, 1.55, -1.5);
+  addBox(0.1, 0.4, 1.9, paintMat, -0.9, 1.55, -1.5);
+  addBox(1.8, 0.4, 0.1, paintMat, 0, 1.55, -0.62);
+  addBox(1.8, 0.44, 0.1, paintMat, 0, 1.55, -2.38);
+  addBox(0.52, 0.05, 0.04, chromeMat, 0, 1.65, -2.45);
+  addBox(0.86, 0.34, 0.12, trimMat, 0, 1.1, 2.24);
+  addBox(2.06, 0.22, 0.26, chromeMat, 0, 0.82, 2.3);
+  addBox(2.04, 0.2, 0.24, chromeMat, 0, 0.84, -2.36);
+  addBox(0.44, 0.13, 0.03, plateMat, 0, 0.84, 2.45);
+  addBox(0.44, 0.13, 0.03, plateMat, 0, 0.84, -2.49);
+
+  for (const hx of [-0.6, 0.6]) {
+    addBox(0.34, 0.22, 0.08, lightMat, hx, 1.2, 2.25);
+  }
+  for (const ix of [-0.88, 0.88]) {
+    addBox(0.16, 0.12, 0.07, indicatorMat, ix, 1.0, 2.25);
+  }
+  for (const tx of [-0.78, 0.78]) {
+    addBox(0.2, 0.42, 0.06, tailMat, tx, 1.2, -2.44);
+  }
+
+  for (const sx of [-1, 1]) {
+    for (const wz of [1.55, -1.55]) {
+      addBox(0.16, 0.28, 1.16, trimMat, sx * 1.02, 1.12, wz);
+    }
+    addBox(0.16, 0.1, 2.0, chromeMat, sx * 1.02, 0.74, 0.0);
+    addBox(0.07, 0.06, 0.2, chromeMat, sx * 0.995, 1.48, 0.42);
+    addBox(0.06, 0.12, 0.06, trimMat, sx * 0.98, 1.74, 0.92);
+    addBox(0.18, 0.12, 0.1, trimMat, sx * 1.1, 1.76, 0.92);
+  }
+
+  if (!low) {
+    addBox(2.06, 0.09, 0.09, trimMat, 0, 0.7, 2.45);
+    addBox(2.06, 0.09, 0.09, trimMat, 0, 1.0, 2.45);
+    for (const bx of [-0.8, 0.8]) {
+      addBox(0.09, 0.4, 0.09, trimMat, bx, 0.85, 2.45);
+    }
+    for (const sx of [-1, 1]) {
+      addBox(0.05, 0.07, 4.2, chromeMat, sx * 0.995, 1.0, 0);
+      addBox(0.18, 0.05, 0.07, chromeMat, sx * 0.99, 1.3, 0.25);
+      addBox(0.18, 0.05, 0.07, chromeMat, sx * 0.99, 1.3, -0.65);
+    }
+    for (const gy of [1.04, 1.14, 1.24]) {
+      addBox(0.78, 0.045, 0.05, chromeMat, 0, gy, 2.31);
+    }
+  }
+
+  addBox(1.5, 0.18, 0.24, trimMat, 0, 1.46, 0.72);
+  group.add(
+    makeSteeringWheel(detail, trimMat, chromeMat, {
+      radius: 0.17,
+      x: 0.42,
+      y: 1.48,
+      z: 0.52,
+      tilt: -0.36,
+      stalks: true,
+    }),
+  );
+
+  if (high) {
+    const gaugeGeo = new THREE.CylinderGeometry(0.05, 0.05, 0.025, 14);
+    gaugeGeo.rotateX(Math.PI / 2);
+    for (const gx of [0.3, 0.54]) {
+      const gauge = new THREE.Mesh(gaugeGeo, lightMat);
+      gauge.position.set(gx, 1.53, 0.592);
+      group.add(gauge);
+    }
+    addBox(0.3, 0.14, 0.04, chromeMat, 0, 1.46, 0.592);
+    addBox(0.24, 0.09, 0.045, trimMat, 0, 1.46, 0.588);
+
+    for (const sx of [-1, 1]) {
+      addBox(0.08, 0.8, 0.08, trimMat, sx * 0.8, 1.75, -1.0);
+      addBox(0.05, 0.18, 2.1, chromeMat, sx * 0.68, 2.18, 0.16);
+      for (const rz of [-0.58, 0.16, 0.9]) {
+        addBox(0.05, 0.08, 0.05, chromeMat, sx * 0.68, 2.09, rz);
+      }
+      addBox(0.06, 0.06, 1.85, chromeMat, sx * 0.92, 1.77, -1.5);
+      addBox(0.06, 0.42, 0.06, chromeMat, sx * 0.92, 1.42, -2.45);
+    }
+    addBox(1.68, 0.08, 0.08, trimMat, 0, 2.2, -1.0);
+    addBox(1.4, 0.06, 1.6, trimMat, 0, 2.18, 0.16);
+    for (const rz of [-0.58, 0.16, 0.9]) {
+      addBox(1.4, 0.05, 0.06, trimMat, 0, 2.2, rz);
+    }
+    for (const lx of [-0.5, 0, 0.5]) {
+      addBox(0.06, 0.12, 0.06, trimMat, lx, 2.2, 0.94);
+      addBox(0.18, 0.12, 0.12, lightMat, lx, 2.3, 0.94);
+    }
+    for (const sx of [-1, 1]) {
+      addBox(0.32, 0.4, 0.05, trimMat, sx * 1.0, 0.42, -2.05);
+      addBox(0.04, 0.04, 2.95, chromeMat, sx * 0.86, 1.92, -0.45);
+      addBox(0.16, 0.05, 0.05, chromeMat, sx * 0.99, 1.44, 1.0);
+      addBox(0.1, 0.13, 0.2, trimMat, sx * 1.1, 1.46, 1.0);
+      addBox(0.16, 0.1, 0.07, lightMat, sx * 0.72, 0.96, 2.36);
+    }
+  }
+
+  const tireSeg = low ? 12 : high ? 28 : 18;
+  const hubSeg = low ? 8 : high ? 16 : 12;
+  const treadCount = low ? 4 : high ? 10 : 7;
+  const tireGeo = new THREE.CylinderGeometry(0.72, 0.72, 0.56, tireSeg);
+  tireGeo.rotateZ(Math.PI / 2);
+  const hubGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.58, hubSeg);
+  hubGeo.rotateZ(Math.PI / 2);
+  const treadGeo = new THREE.BoxGeometry(0.59, 0.1, 0.34);
+  const rimGeo = high ? new THREE.TorusGeometry(0.45, 0.035, 6, 20) : null;
+  if (rimGeo) rimGeo.rotateY(Math.PI / 2);
+  const positions = [
+    [-1.04, 0.72, 1.55, true],
+    [1.04, 0.72, 1.55, true],
+    [-1.04, 0.72, -1.55, false],
+    [1.04, 0.72, -1.55, false],
+  ];
+  for (const [x, y, z, front] of positions) {
+    const steerGroup = new THREE.Group();
+    steerGroup.position.set(x, y, z);
+    const spin = new THREE.Group();
+    spin.add(new THREE.Mesh(tireGeo, tireMat));
+    spin.add(new THREE.Mesh(hubGeo, hubMat));
+    for (let i = 0; i < treadCount; i++) {
+      const t = new THREE.Mesh(treadGeo, tireMat);
+      const ang = (i / treadCount) * TAU;
+      t.position.set(0, Math.cos(ang) * 0.72, Math.sin(ang) * 0.72);
+      t.rotation.x = ang;
+      spin.add(t);
+    }
+    if (high) {
+      for (const side of [-1, 1]) {
+        const rim = new THREE.Mesh(rimGeo, hubMat);
+        rim.position.x = side * 0.282;
+        spin.add(rim);
+      }
+    }
+    steerGroup.add(spin);
+    group.add(steerGroup);
+    wheels.push({ steer: steerGroup, spin, front, baseX: x, baseY: y, baseZ: z, suspY: 0 });
+  }
+}
+
 const VEHICLES = {
   buggy: {
     id: 'buggy',
     name: 'BUGGY',
     tag: 'Hafif ve çevik',
+    price: 0,
     stats: {
       maxSpeed: 40,
       handMax: 16,
@@ -1736,6 +1921,7 @@ const VEHICLES = {
     id: 'wagon240',
     name: '240 WAGON',
     tag: 'Ağır ve stabil',
+    price: 300,
     stats: {
       maxSpeed: 35,
       handMax: 15,
@@ -1755,13 +1941,65 @@ const VEHICLES = {
     hood: { x: 0, y: 1.6, z: 1.18 },
     build: buildWagon,
   },
+  pickup: {
+    id: 'pickup',
+    name: 'KAMYONET',
+    tag: 'Ağır yük · sağlam',
+    price: 700,
+    stats: {
+      maxSpeed: 34,
+      handMax: 14,
+      accel: 11.6,
+      gripBase: 8.9,
+      gripDrift: 2.0,
+      handGrip: 2.1,
+      turn: 2.3,
+      driftMin: 25,
+      driftMax: 36,
+      cargoPenalty: 0.02,
+      radius: 1.9,
+      wheelRadius: 0.72,
+    },
+    shadow: { w: 6.0, d: 8.6 },
+    cockpit: { x: 0.42, y: 1.74, z: -0.05 },
+    hood: { x: 0, y: 1.62, z: 1.35 },
+    crate: { x: 0, y: 2.15, z: -1.5 },
+    build: buildPickup,
+  },
 };
 
 const VEHICLE_KEY = 'offroad-expedition-vehicle';
+const COIN_KEY = 'offroad-expedition-coins';
+const OWNED_KEY = 'offroad-expedition-owned';
+let coinBalance = 0;
 let selectedVehicleId = 'buggy';
+const ownedVehicles = new Set(['buggy']);
+try {
+  const storedCoins = parseInt(localStorage.getItem(COIN_KEY) || '0', 10);
+  if (Number.isFinite(storedCoins) && storedCoins > 0) coinBalance = storedCoins;
+} catch (err) {
+  void err;
+}
+let ownedRaw = null;
+try {
+  ownedRaw = localStorage.getItem(OWNED_KEY);
+} catch (err) {
+  void err;
+}
+if (ownedRaw !== null) {
+  try {
+    const storedOwned = JSON.parse(ownedRaw);
+    if (Array.isArray(storedOwned)) {
+      for (const id of storedOwned) if (VEHICLES[id]) ownedVehicles.add(id);
+    }
+  } catch (err) {
+    void err;
+  }
+}
 try {
   const savedVehicle = localStorage.getItem(VEHICLE_KEY);
-  if (savedVehicle && VEHICLES[savedVehicle]) selectedVehicleId = savedVehicle;
+  if (ownedRaw === null && savedVehicle && VEHICLES[savedVehicle]) ownedVehicles.add(savedVehicle);
+  if (savedVehicle && VEHICLES[savedVehicle] && ownedVehicles.has(savedVehicle)) selectedVehicleId = savedVehicle;
 } catch (err) {
   void err;
 }
@@ -1846,10 +2084,74 @@ function disposeCarGroup() {
   while (carGroup.children.length) carGroup.remove(carGroup.children[0]);
 }
 
+function saveCoins() {
+  try {
+    localStorage.setItem(COIN_KEY, String(coinBalance));
+  } catch (err) {
+    void err;
+  }
+}
+
+function saveOwnedVehicles() {
+  try {
+    localStorage.setItem(OWNED_KEY, JSON.stringify([...ownedVehicles]));
+  } catch (err) {
+    void err;
+  }
+}
+
+function updateCoinLabels() {
+  const label = coinBalance.toLocaleString('tr-TR');
+  for (const el of document.querySelectorAll('[data-coins]')) el.textContent = label;
+}
+
+function addCoins(amount, label = '', silent = false) {
+  const delta = Math.trunc(amount);
+  if (delta <= 0) return;
+  coinBalance += delta;
+  saveCoins();
+  updateCoinLabels();
+  if (!silent) toast(label ? `${label} +${delta} COIN` : `+${delta} COIN`, 1300);
+}
+
+function spendCoins(amount) {
+  const cost = Math.trunc(amount);
+  if (cost <= 0 || coinBalance < cost) return false;
+  coinBalance -= cost;
+  saveCoins();
+  updateCoinLabels();
+  return true;
+}
+
 function refreshVehicleButtons() {
   for (const btn of document.querySelectorAll('[data-vehicle]')) {
-    btn.classList.toggle('selected', btn.dataset.vehicle === selectedVehicleId);
+    const spec = VEHICLES[btn.dataset.vehicle];
+    if (!spec) continue;
+    const owned = ownedVehicles.has(spec.id);
+    btn.classList.toggle('locked', !owned);
+    btn.classList.toggle('selected', owned && spec.id === selectedVehicleId);
+    btn.dataset.price = spec.price ? String(spec.price) : '';
+    btn.title = owned ? `${spec.name} seç` : `${spec.name} · ${spec.price} coin`;
   }
+}
+
+function tryBuyVehicle(id) {
+  const spec = VEHICLES[id];
+  if (!spec || ownedVehicles.has(id)) return false;
+  if (coinBalance < spec.price) {
+    toast(`${spec.name} için ${spec.price - coinBalance} coin daha gerekli`, 1900);
+    audio.tone(220, 0.18, 'sawtooth', 0.06, 0.05);
+    return false;
+  }
+  spendCoins(spec.price);
+  ownedVehicles.add(id);
+  saveOwnedVehicles();
+  updateCoinLabels();
+  refreshVehicleButtons();
+  applyVehicle(id, false);
+  audio.chime();
+  toast(`${spec.name} satın alındı!`, 1700);
+  return true;
 }
 
 function refreshQualityButtons() {
@@ -1917,10 +2219,24 @@ function applyQuality(id, announce = false) {
   if (announce) toast(q.label, 1100);
 }
 
+const DEFAULT_CRATE_CARRY = { x: 0, y: 2.75, z: -0.55 };
+
+function attachCrateToCar(spec = car.spec) {
+  const carry = (spec && spec.crate) || DEFAULT_CRATE_CARRY;
+  carGroup.add(crateGroup);
+  crateGroup.position.set(carry.x, carry.y, carry.z);
+  crateGroup.rotation.set(0, 0, 0);
+}
+
 function applyVehicle(id, announce = false) {
   const spec = VEHICLES[id];
-  if (!spec || spec === car.spec) {
-    if (spec) refreshVehicleButtons();
+  if (!spec) return;
+  if (!ownedVehicles.has(id)) {
+    tryBuyVehicle(id);
+    return;
+  }
+  if (spec === car.spec) {
+    refreshVehicleButtons();
     return;
   }
   const carrying = crateGroup.parent === carGroup;
@@ -1929,11 +2245,7 @@ function applyVehicle(id, announce = false) {
   wheels.length = 0;
   spec.build(carGroup, carDetail);
   enableCarShadows();
-  if (carrying) {
-    carGroup.add(crateGroup);
-    crateGroup.position.set(0, 2.75, -0.55);
-    crateGroup.rotation.set(0, 0, 0);
-  }
+  if (carrying) attachCrateToCar(spec);
   car.spec = spec;
   car.stats = spec.stats;
   car.radius = spec.stats.radius;
@@ -1956,11 +2268,7 @@ function rebuildCarModel() {
   wheels.length = 0;
   car.spec.build(carGroup, carDetail);
   enableCarShadows();
-  if (carrying) {
-    carGroup.add(crateGroup);
-    crateGroup.position.set(0, 2.75, -0.55);
-    crateGroup.rotation.set(0, 0, 0);
-  }
+  if (carrying) attachCrateToCar(car.spec);
 }
 
 const dustMax = 240;
@@ -2417,9 +2725,7 @@ function pickUpCrate() {
   removeMissionMarker(free.pickup);
   free.pickup = null;
   if (free.drop) free.drop.group.visible = true;
-  carGroup.add(crateGroup);
-  crateGroup.position.set(0, 2.75, -0.55);
-  crateGroup.rotation.set(0, 0, 0);
+  attachCrateToCar();
   crateGroup.visible = true;
   dom.cpFree.textContent = 'TESLİM ET';
   audio.chime();
@@ -2438,9 +2744,10 @@ function completeMission() {
   free.drop = null;
   dom.timer.textContent = String(free.completed);
   dom.cpFree.textContent = 'TAMAM';
+  addCoins(MISSION_REWARD, '', true);
   audio.chime();
   audio.tone(1568, 0.3, 'triangle', 0.1, 0.1);
-  toast(`Görev tamamlandı! Toplam ${free.completed} görev.`, 1900);
+  toast(`Görev tamamlandı! +${MISSION_REWARD} COIN · Toplam ${free.completed} görev.`, 2200);
   free.nextTimer = 1.6;
 }
 
@@ -2477,6 +2784,141 @@ function clearFreestyle() {
   free.drop = null;
   if (crateGroup.parent) crateGroup.parent.remove(crateGroup);
   crateGroup.visible = false;
+}
+
+const COIN_VALUE = 5;
+const COIN_COUNT = 30;
+const RACE_REWARD = 100;
+const MISSION_REWARD = 35;
+const coinGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.1, 18);
+coinGeo.rotateX(Math.PI / 2);
+const coinRingGeo = new THREE.TorusGeometry(0.48, 0.045, 6, 20);
+const coinMat = new THREE.MeshStandardMaterial({
+  color: 0xffcf4a,
+  emissive: 0xff9d1e,
+  emissiveIntensity: 0.9,
+  roughness: 0.24,
+  metalness: 0.85,
+});
+const coinRingMat = new THREE.MeshBasicMaterial({
+  color: 0xfff2a8,
+  transparent: true,
+  opacity: 0.7,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+});
+const coinsGroup = new THREE.Group();
+scene.add(coinsGroup);
+const coinPickups = [];
+
+function clearCoins() {
+  for (const c of coinPickups) {
+    if (c.group.parent) c.group.parent.remove(c.group);
+  }
+  coinPickups.length = 0;
+}
+
+function coinSpotOk(x, z, spots, avoid) {
+  if (Math.hypot(x, z) > 330) return false;
+  if (
+    x > GARAGE_PAD.x0 - 5 &&
+    x < GARAGE_PAD.x1 + 5 &&
+    z > GARAGE_PAD.z0 - 5 &&
+    z < GARAGE_PAD.z1 + 5
+  ) {
+    return false;
+  }
+  if (terrainSlope(x, z, 3) > 0.55 || terrainHeight(x, z) > 15) return false;
+  for (const c of colliders) {
+    if (Math.hypot(c.x - x, c.z - z) < c.r + 9) return false;
+  }
+  for (const p of spots) {
+    if (Math.hypot(p.x - x, p.z - z) < 13) return false;
+  }
+  for (const p of avoid) {
+    if (Math.hypot(p.x - x, p.z - z) < 7) return false;
+  }
+  return true;
+}
+
+function createCoin(x, z, phase) {
+  const y = terrainHeight(x, z);
+  const group = new THREE.Group();
+  const spin = new THREE.Group();
+  spin.add(new THREE.Mesh(coinGeo, coinMat));
+  spin.add(new THREE.Mesh(coinRingGeo, coinRingMat));
+  group.add(spin);
+  group.position.set(x, y + 1.25, z);
+  coinsGroup.add(group);
+  return { x, z, baseY: y + 1.25, phase, group, spin, collected: false };
+}
+
+function spawnCoins() {
+  clearCoins();
+  const spots = [];
+  const avoid = [];
+  if (mode === 'race') {
+    for (const cp of checkpoints) avoid.push(cp);
+  } else {
+    if (free.pickup) avoid.push(free.pickup);
+    if (free.drop) avoid.push(free.drop);
+  }
+
+  for (let i = 0; i < COIN_COUNT; i++) {
+    let pick = null;
+    for (let t = 0; t < 160; t++) {
+      let x;
+      let z;
+      if (i < 6) {
+        const a = Math.random() * TAU;
+        const r = 16 + Math.random() * 34;
+        x = Math.cos(a) * r;
+        z = Math.sin(a) * r;
+      } else if (mode === 'race' && checkpoints.length && i < 6 + checkpoints.length * 2) {
+        const cp = checkpoints[Math.floor((i - 6) / 2)];
+        const a = Math.random() * TAU;
+        const r = 7 + Math.random() * 9;
+        x = cp.x + Math.cos(a) * r;
+        z = cp.z + Math.sin(a) * r;
+      } else {
+        const a = Math.random() * TAU;
+        const r = 38 + Math.random() * 260;
+        x = Math.cos(a) * r;
+        z = Math.sin(a) * r;
+      }
+      if (!coinSpotOk(x, z, spots, avoid)) continue;
+      pick = { x, z };
+      break;
+    }
+    if (!pick) {
+      const a = Math.random() * TAU;
+      const r = 45 + Math.random() * 220;
+      pick = { x: Math.cos(a) * r, z: Math.sin(a) * r };
+    }
+    spots.push(pick);
+    coinPickups.push(createCoin(pick.x, pick.z, Math.random() * TAU));
+  }
+}
+
+function collectCoin(c) {
+  c.collected = true;
+  c.group.visible = false;
+  addCoins(COIN_VALUE);
+  audio.chime();
+  shake = Math.max(shake, 0.04);
+}
+
+function updateCoins(time) {
+  for (const c of coinPickups) {
+    if (c.collected) continue;
+    c.spin.rotation.y = time * 2.1 + c.phase;
+    c.group.position.y = c.baseY + Math.sin(time * 2.4 + c.phase) * 0.2;
+    const s = 1 + Math.sin(time * 4.1 + c.phase) * 0.06;
+    c.spin.scale.setScalar(s);
+    if (state === 'playing' && Math.hypot(car.pos.x - c.x, car.pos.z - c.z) < 3.4) {
+      collectCoin(c);
+    }
+  }
 }
 
 function configureHudForMode() {
@@ -2637,17 +3079,20 @@ function startGame(selectedMode = 'race') {
   if (mode === 'race') {
     cpsGroup.visible = true;
     generateCourse();
+    spawnCoins();
     toast('Kontrol noktalarını topla!', 1700);
   } else {
     cpsGroup.visible = false;
     free.active = true;
     free.completed = 0;
     startNextMission(true);
+    spawnCoins();
   }
 }
 
 function goToMenu() {
   clearFreestyle();
+  clearCoins();
   cpsGroup.visible = false;
   state = 'menu';
   garageLatch = false;
@@ -2767,8 +3212,10 @@ function finishRun(cp) {
   updateBestLabels();
   dom.endTime.textContent = formatTime(elapsed);
   dom.endBest.textContent = formatTime(bestTime);
+  dom.endCoins.textContent = `+${RACE_REWARD}`;
   dom.record.classList.toggle('hidden', !isRecord);
   dom.endTag.textContent = isRecord ? 'YENİ REKOR' : 'GÖREV TAMAM';
+  addCoins(RACE_REWARD, 'Yarış ödülü');
   dom.overlayEnd.classList.remove('hidden');
   document.body.classList.remove('playing');
   document.body.classList.add('finished');
@@ -3305,6 +3752,14 @@ function drawMinimap(time) {
   ctx.strokeRect(-3.4, -3.4, 6.8, 6.8);
   ctx.restore();
 
+  for (const c of coinPickups) {
+    if (c.collected) continue;
+    ctx.fillStyle = '#ffd166';
+    ctx.beginPath();
+    ctx.arc(mx(c.x), my(c.z), 2.2, 0, TAU);
+    ctx.fill();
+  }
+
   if (mode === 'race') {
     for (const cp of checkpoints) {
       if (cp.collected) {
@@ -3589,6 +4044,7 @@ if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) documen
 
 bindInputs();
 refreshVehicleButtons();
+updateCoinLabels();
 refreshFullscreenButtons();
 applyQuality(qualityId);
 resetCarTo(0, 0, 0);
@@ -3617,6 +4073,7 @@ function frame() {
   updateSunFollow();
   updateDust(dt);
   updateCheckpointVisuals(time);
+  updateCoins(time);
   updateCamera(dt);
   drawSpeedo();
   drawMinimap(time);

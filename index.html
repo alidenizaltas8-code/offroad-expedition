@@ -25,6 +25,7 @@
       <div class="stat" id="stat-time"><span class="stat-label" id="label-time">ZAMAN</span><strong id="timer">00:00.00</strong></div>
       <div class="stat" id="stat-cp"><span class="stat-label" id="label-cp">KONTROL</span><strong id="cp-race"><span id="cp-count">0</span><span class="dim">/</span><span id="cp-total">10</span></strong><strong id="cp-free" class="hidden">KUTU AL</strong></div>
       <div class="stat" id="stat-best"><span class="stat-label">EN İYİ</span><strong id="best">--:--.--</strong></div>
+      <div class="stat" id="stat-coins"><span class="stat-label">COIN</span><strong data-coins>0</strong></div>
     </div>
     <div class="top-actions">
       <button id="btn-camera" class="icon-btn" type="button">KAM</button>
@@ -37,8 +38,6 @@
   <div id="minimap-wrap"><canvas id="minimap" width="160" height="160"></canvas></div>
 
   <div id="speedo-wrap"><canvas id="speedo" width="200" height="200"></canvas></div>
-
-  <div id="toast"></div>
 
   <div class="touch" id="touch">
     <div class="touch-side touch-left">
@@ -53,11 +52,13 @@
   </div>
 </div>
 
+<div id="toast"></div>
+
 <div id="overlay-start" class="overlay">
   <div class="panel">
     <div class="panel-tag">3D ARAZİ OYUNU</div>
     <h1>OFFROAD <span>EXPEDITION</span></h1>
-    <p class="lead">İki mod: <b>Yarış</b>ta zamana karşı 10 kontrol noktası topla, <b>Freestyle</b>da kutu taşı ve görevleri tamamla. Garajın önünden yola çık, tepeler ve kayalar arasında yolunu bul.</p>
+    <p class="lead">İki mod: <b>Yarış</b>ta zamana karşı 10 kontrol noktası topla, <b>Freestyle</b>da kutu taşı ve görevleri tamamla. Coin topla, yarışlarda kazan ve garajdan yeni araçlar satın al. Garajın önünden yola çık, tepeler ve kayalar arasında yolunu bul.</p>
     <div class="mode-select">
       <button id="btn-start-race" class="mode-btn race" type="button">
         <span class="mode-name">YARIŞ</span>
@@ -69,7 +70,7 @@
       </button>
     </div>
     <div class="vehicle-select">
-      <div class="vehicle-head"><span>GARAJ</span><span class="vehicle-unlocked">Tüm araçlar açık</span></div>
+      <div class="vehicle-head"><span>GARAJ</span><span class="vehicle-unlocked coin-line">BAKİYE <strong data-coins>0</strong> COIN</span></div>
       <div class="vehicle-options">
         <button class="vehicle-btn selected" data-vehicle="buggy" type="button">
           <span class="vehicle-name">BUGGY</span>
@@ -78,6 +79,10 @@
         <button class="vehicle-btn" data-vehicle="wagon240" type="button">
           <span class="vehicle-name">240 WAGON</span>
           <span class="vehicle-tag">İsveç Kutusu · ağır ve stabil</span>
+        </button>
+        <button class="vehicle-btn" data-vehicle="pickup" type="button">
+          <span class="vehicle-name">KAMYONET</span>
+          <span class="vehicle-tag">Ağır yük · sağlam</span>
         </button>
       </div>
     </div>
@@ -158,7 +163,8 @@
   <div class="panel compact garage-panel">
     <div class="panel-tag">GARAJ</div>
     <h2>ARAÇ SEÇ</h2>
-    <p class="lead">Garaja dokundun. Aracını seç, sürüşe kaldığın yerden devam et.</p>
+    <p class="lead">Garaja dokundun. Coinlerle yeni araç satın al, aracını seç ve sürüşe kaldığın yerden devam et.</p>
+    <div class="garage-balance">BAKİYE <strong data-coins>0</strong> COIN</div>
     <div class="garage-options">
       <button class="garage-card selected" data-vehicle="buggy" type="button">
         <span class="garage-card-head">
@@ -182,6 +188,17 @@
           <span class="meter"><span class="meter-label">KARGO</span><span class="meter-track"><span class="meter-fill" style="width:95%"></span></span></span>
         </span>
       </button>
+      <button class="garage-card" data-vehicle="pickup" type="button">
+        <span class="garage-card-head">
+          <span class="garage-name">KAMYONET</span>
+          <span class="garage-nick">Ağır yük · sağlam</span>
+        </span>
+        <span class="garage-meters">
+          <span class="meter"><span class="meter-label">HIZ</span><span class="meter-track"><span class="meter-fill" style="width:92%"></span></span></span>
+          <span class="meter"><span class="meter-label">ÇEVİKLİK</span><span class="meter-track"><span class="meter-fill" style="width:78%"></span></span></span>
+          <span class="meter"><span class="meter-label">KARGO</span><span class="meter-track"><span class="meter-fill" style="width:100%"></span></span></span>
+        </span>
+      </button>
     </div>
     <button id="btn-garage-close" class="primary" type="button">SÜRÜŞE DÖN</button>
   </div>
@@ -194,6 +211,7 @@
     <div class="result-row">
       <div class="result"><span>SÜRE</span><strong id="end-time">00:00.00</strong></div>
       <div class="result"><span>EN İYİ</span><strong id="end-best">00:00.00</strong></div>
+      <div class="result"><span>COIN</span><strong id="end-coins">+0</strong></div>
     </div>
     <div id="record" class="record hidden">YENİ REKOR</div>
     <button id="btn-again" class="primary" type="button">YENİDEN YARIŞ</button>
