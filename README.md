@@ -1,6 +1,6 @@
 # Offroad Expedition
 
-Three.js ile yapılmış, tarayıcıda çalışan 3D offroad oyunu. Harici varlık dosyası yoktur; arazi, araçlar, garaj ve sesler çalışma anında üretilir.
+Three.js ile yapılmış, tarayıcıda çalışan 3D offroad oyunu. Harici varlık dosyası yoktur; arazi, araçlar, garaj, galeri ve sesler çalışma anında üretilir.
 
 ## Özellikler
 
@@ -8,7 +8,9 @@ Three.js ile yapılmış, tarayıcıda çalışan 3D offroad oyunu. Harici varl�
 - **Freestyle modu:** kutu taşıma ve keşif görevleri
 - **Üç araç:** çevik **Buggy** (ücretsiz), ağır **240 Wagon** ("İsveç Kutusu", 300 coin) ve yük taşımada güçlü **Kamyonet** (700 coin)
 - **Coin sistemi:** haritadaki altın coinleri topla (her biri +5), yarışı bitirince +100 ve Freestyle görevi tamamlayınca +35 coin kazan; bakiye `localStorage`'da saklanır
-- **Garaj:** kapıya dokununca açılan araç seçim ekranı; kilitli araçları coinle satın al, seçim ve sahiplik `localStorage`'da saklanır
+- **Garaj:** kapıya dokununca açılan araç seçim ve geliştirme ekranı; sahip olduğun araçlar arasında geçiş yap, seçim `localStorage`'da saklanır
+- **Galeri:** haritadaki vitrin binasına yaklaşınca açılan araç satın alma ekranı; kilitli araçları coinle satın al, sahiplik `localStorage`'da saklanır (satın alınan araç otomatik seçilmez)
+- **Araç geliştirme:** garajda her araç için coin harcayarak **Motor** (hız ve ivmelenme), **Yol Tutuşu** (viraj ve çamur tutuşu) ve **Fren** (fren mesafesi) seviyelerini yükselt; seviyeler `localStorage`'da saklanır
 - **Kamera açıları:** takip, kaput, iç kamera ve uzak görünüm (`V` ile veya KAM düğmesiyle)
 - **Grafik kalite ayarı:** Çok Düşük (eski telefonlar) / Düşük / Orta / Yüksek; gölge, yansıma, bitki örtüsü ve araç modeli detayını cihaza göre ayarlar
 - **Gerçekçi sürüş hissi:** yaylı süspansiyon, çamura batma ve yavaşlama, eğimden hızla çıkınca havaya kalkma ve inişte süspansiyon sıkışması

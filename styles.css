@@ -62,7 +62,7 @@ body.dragging #app canvas { cursor: grabbing; }
   transition: opacity 0.35s ease;
 }
 
-body.playing #hud, body.paused #hud, body.finished #hud, body.garage #hud { opacity: 1; }
+body.playing #hud, body.paused #hud, body.finished #hud, body.garage #hud, body.dealer #hud { opacity: 1; }
 
 .hud-top {
   position: absolute;
@@ -435,7 +435,7 @@ h2 {
 .garage-card.locked .garage-name { color: var(--muted); }
 .vehicle-btn.locked::after,
 .garage-card.locked::after {
-  content: "KİLİTLİ · " attr(data-price) " COIN";
+  content: "GALERİDEN AL · " attr(data-price) " COIN";
   display: inline-block;
   align-self: flex-start;
   padding: 3px 8px;
@@ -448,7 +448,7 @@ h2 {
   letter-spacing: 0.08em;
   white-space: nowrap;
 }
-.garage-card.locked::after { content: "SATIN AL · " attr(data-price) " COIN"; }
+.garage-card.locked::after { content: "GALERİDEN AL · " attr(data-price) " COIN"; }
 
 .vehicle-options.quality-options { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .quality-options .vehicle-btn { padding: 9px 8px; align-items: center; text-align: center; gap: 2px; }
@@ -457,6 +457,36 @@ h2 {
 .pause-quality { margin: 0 0 14px; }
 
 .garage-panel .lead { margin-bottom: 16px; }
+
+.dealer-options { gap: 8px; margin-bottom: 16px; }
+.dealer-card { padding: 12px 14px; gap: 8px; }
+.dealer-card:hover:not(:disabled) { border-color: rgba(46, 230, 207, 0.5); background: rgba(46, 230, 207, 0.08); }
+.dealer-card:active:not(:disabled) { transform: scale(0.985); }
+.dealer-card:disabled { cursor: default; opacity: 0.86; }
+.dealer-card.owned {
+  border-color: rgba(46, 230, 207, 0.35);
+  background: rgba(46, 230, 207, 0.06);
+}
+.dealer-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.dealer-price {
+  color: var(--gold);
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+.dealer-card.owned .dealer-price { color: var(--teal); }
+.dealer-status {
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+}
+.dealer-card.owned .dealer-status { color: var(--teal); }
 
 .garage-balance {
   display: inline-flex;
@@ -541,6 +571,75 @@ h2 {
   background: linear-gradient(90deg, var(--teal), var(--accent));
   opacity: 0.9;
 }
+
+.upgrade-select {
+  margin: 0 0 20px;
+  text-align: left;
+}
+.garage-upgrades { margin-bottom: 18px; }
+.upgrade-vehicle { color: var(--accent-2); font-weight: 900; }
+.upgrade-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  gap: 8px;
+}
+.upgrade-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 10px 11px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s, transform 0.12s, box-shadow 0.2s;
+}
+.upgrade-btn:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.07);
+}
+.upgrade-btn:active:not(:disabled) { transform: scale(0.985); }
+.upgrade-btn:disabled { cursor: default; }
+.upgrade-btn.maxed {
+  border-color: rgba(46, 230, 207, 0.35);
+  background: rgba(46, 230, 207, 0.06);
+  opacity: 0.82;
+}
+.upgrade-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.upgrade-name {
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+}
+.upgrade-level {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--teal);
+  white-space: nowrap;
+}
+.upgrade-desc {
+  flex: 1;
+  font-size: 9.5px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+.upgrade-cost {
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+}
+.upgrade-btn.maxed .upgrade-cost { color: var(--teal); }
 
 .keys {
   display: grid;

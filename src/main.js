@@ -89,6 +89,8 @@ const BOUNCE_GRAVITY = 16;
 const GRAVITY_CAR = 24;
 const STICK_GAP = 0.12;
 const GARAGE_PAD = { x0: -17, x1: 6, z0: -3, z1: 16 };
+const DEALER_PAD = { x0: -98.5, x1: -81.5, z0: 39.5, z1: 60.5 };
+const DEALER = { x: -90, z: 50, y: 0.18 };
 const MUD_PATCHES = [
   { x: -32, z: -80, r: 20 },
   { x: 40, z: -144, r: 24 },
@@ -98,6 +100,14 @@ const MUD_PATCHES = [
   { x: -160, z: -200, r: 30 },
   { x: 240, z: -8, r: 26 },
 ];
+
+function inPad(pad, x, z, margin = 0) {
+  return x > pad.x0 - margin && x < pad.x1 + margin && z > pad.z0 - margin && z < pad.z1 + margin;
+}
+
+function inStructurePad(x, z, margin = 0) {
+  return inPad(GARAGE_PAD, x, z, margin) || inPad(DEALER_PAD, x, z, margin);
+}
 
 function hash2(x, y) {
   let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263);
@@ -152,7 +162,7 @@ function terrainSlope(x, z, d = 2.5) {
 }
 
 function mudAt(x, z) {
-  if (x > GARAGE_PAD.x0 && x < GARAGE_PAD.x1 && z > GARAGE_PAD.z0 && z < GARAGE_PAD.z1) return 0;
+  if (inStructurePad(x, z)) return 0;
   let best = 0;
   for (const p of MUD_PATCHES) {
     const d = Math.hypot(x - p.x, z - p.z);
@@ -188,6 +198,7 @@ const dom = {
   overlayPause: $('#overlay-pause'),
   overlayEnd: $('#overlay-end'),
   overlayGarage: $('#overlay-garage'),
+  overlayDealer: $('#overlay-dealer'),
   startBest: $('#start-best'),
   endTime: $('#end-time'),
   endBest: $('#end-best'),
@@ -203,6 +214,7 @@ const dom = {
   btnFreeEnd: $('#btn-free-end'),
   btnMenuEnd: $('#btn-menu-end'),
   btnGarageClose: $('#btn-garage-close'),
+  btnDealerClose: $('#btn-dealer-close'),
 };
 
 function formatTime(sec) {
@@ -816,6 +828,7 @@ function buildTrees() {
     const x = Math.cos(a) * r;
     const z = Math.sin(a) * r;
     const h = terrainHeight(x, z);
+    if (inStructurePad(x, z, 4)) continue;
     if (h > 24) continue;
     if (terrainSlope(x, z, 2) > 0.85) continue;
     if (mudAt(x, z) > 0.3) continue;
@@ -877,7 +890,7 @@ function buildBushes() {
     const r = 20 + Math.pow(Math.random(), 0.65) * 300;
     const x = Math.cos(a) * r;
     const z = Math.sin(a) * r;
-    if (x > GARAGE_PAD.x0 - 4 && x < GARAGE_PAD.x1 + 4 && z > GARAGE_PAD.z0 - 4 && z < GARAGE_PAD.z1 + 4) continue;
+    if (inStructurePad(x, z, 4)) continue;
     const h = terrainHeight(x, z);
     if (h > 23) continue;
     if (terrainSlope(x, z, 2) > 0.72) continue;
@@ -917,6 +930,7 @@ function buildRocks() {
     const x = Math.cos(a) * r;
     const z = Math.sin(a) * r;
     const h = terrainHeight(x, z);
+    if (inStructurePad(x, z, 3)) continue;
     if (h > 26) continue;
     const s = 0.55 + Math.random() * Math.random() * 2.1;
     dummy.position.set(x, h + s * 0.28, z);
@@ -960,6 +974,10 @@ function garageWorldToLocal(x, z) {
 function inGarageZone(x, z) {
   const { lx, lz } = garageWorldToLocal(x, z);
   return Math.abs(lx) <= 3.2 && lz <= -5.2 && lz >= -7.8;
+}
+
+function inDealerZone(x, z) {
+  return x >= -94.3 && x <= -85.7 && z >= 54.8 && z <= 59.0;
 }
 
 function makeGarageSignTexture() {
@@ -1280,10 +1298,192 @@ function buildGarage() {
   }
 }
 
+function makeDealerSignTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  const bg = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  bg.addColorStop(0, '#102825');
+  bg.addColorStop(1, '#071411');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.strokeStyle = '#2ee6cf';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(12, 12, canvas.width - 24, canvas.height - 24);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#7affed';
+  ctx.font = '900 132px Arial Black, Arial, sans-serif';
+  ctx.shadowColor = '#1dd7c2';
+  ctx.shadowBlur = 26;
+  ctx.fillText('GALERİ', canvas.width / 2, 104);
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#ffd166';
+  ctx.font = '800 42px Arial, sans-serif';
+  ctx.fillText('A R A Ç   S A T I Ş', canvas.width / 2, 208);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+function buildShowroomCar(parent, x, z, color) {
+  const car = new THREE.Group();
+  car.position.set(x, 0.38, z);
+  const paint = new THREE.MeshStandardMaterial({ color, roughness: 0.4, metalness: 0.45 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x1a2022, roughness: 0.75, metalness: 0.3 });
+  const glass = new THREE.MeshStandardMaterial({ color: 0x20383f, roughness: 0.18, metalness: 0.72 });
+  const tire = new THREE.MeshStandardMaterial({ color: 0x111314, roughness: 0.95 });
+  const hub = new THREE.MeshStandardMaterial({ color: 0xc3c9cc, roughness: 0.35, metalness: 0.8 });
+  const lamp = new THREE.MeshStandardMaterial({
+    color: 0xfff2b0,
+    emissive: 0xffdd7a,
+    emissiveIntensity: 1.8,
+    roughness: 0.25,
+  });
+  const part = (w, h, d, mat, px, py, pz) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    mesh.position.set(px, py, pz);
+    car.add(mesh);
+    return mesh;
+  };
+  part(1.9, 0.55, 3.65, paint, 0, 0.63, 0);
+  part(1.8, 0.28, 3.5, dark, 0, 0.36, 0);
+  part(1.6, 0.58, 1.66, glass, 0, 1.17, 0.1);
+  part(1.66, 0.12, 1.76, paint, 0, 1.5, 0.1);
+  part(1.38, 0.09, 0.13, lamp, 0, 0.71, 1.86);
+  part(1.48, 0.12, 0.14, dark, 0, 0.46, 1.88);
+  part(1.48, 0.12, 0.14, dark, 0, 0.46, -1.88);
+  const tireGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.26, 14);
+  tireGeo.rotateZ(Math.PI / 2);
+  const hubGeo = new THREE.CylinderGeometry(0.18, 0.18, 0.275, 12);
+  hubGeo.rotateZ(Math.PI / 2);
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      const wheel = new THREE.Mesh(tireGeo, tire);
+      wheel.position.set(sx * 0.98, 0.36, sz * 1.16);
+      car.add(wheel);
+      const center = new THREE.Mesh(hubGeo, hub);
+      center.position.copy(wheel.position);
+      car.add(center);
+    }
+  }
+  parent.add(car);
+}
+
+function buildDealer() {
+  const padW = DEALER_PAD.x1 - DEALER_PAD.x0;
+  const padD = DEALER_PAD.z1 - DEALER_PAD.z0;
+  const padGeo = new THREE.PlaneGeometry(padW, padD, 18, 22);
+  padGeo.rotateX(-Math.PI / 2);
+  const padPos = padGeo.attributes.position;
+  const padCx = (DEALER_PAD.x0 + DEALER_PAD.x1) / 2;
+  const padCz = (DEALER_PAD.z0 + DEALER_PAD.z1) / 2;
+  for (let i = 0; i < padPos.count; i++) {
+    const x = padPos.getX(i) + padCx;
+    const z = padPos.getZ(i) + padCz;
+    padPos.setX(i, x);
+    padPos.setZ(i, z);
+    padPos.setY(i, terrainHeight(x, z) + 0.06);
+  }
+  padGeo.computeVertexNormals();
+  const padMat = new THREE.MeshStandardMaterial({
+    color: 0x7f8781,
+    roughness: 0.95,
+    metalness: 0,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+  });
+  const pad = new THREE.Mesh(padGeo, padMat);
+  pad.receiveShadow = true;
+  scene.add(pad);
+
+  const g = new THREE.Group();
+  g.position.set(DEALER.x, terrainHeight(DEALER.x, DEALER.z) + DEALER.y, DEALER.z);
+  scene.add(g);
+
+  const W = 11;
+  const D = 7;
+  const H = 4.4;
+  const baseMat = new THREE.MeshStandardMaterial({ color: 0x252d2c, roughness: 0.85 });
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0xd7d4c8, roughness: 0.82 });
+  const roofMat = new THREE.MeshStandardMaterial({ color: 0x27302f, roughness: 0.6, metalness: 0.35 });
+  const floorMat = new THREE.MeshStandardMaterial({ color: 0x454f4e, roughness: 0.55, metalness: 0.15 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: 0x1b2322, roughness: 0.5, metalness: 0.45 });
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: 0xa8ebe3,
+    roughness: 0.08,
+    metalness: 0.15,
+    transparent: true,
+    opacity: 0.24,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  const box = (w, h, d, mat, px, py, pz) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    mesh.position.set(px, py, pz);
+    g.add(mesh);
+    return mesh;
+  };
+
+  box(W + 0.5, 3.2, D + 0.5, baseMat, 0, -1.42, 0);
+  box(W - 0.1, 0.22, D - 0.1, floorMat, 0, 0.11, 0);
+  box(W, H, 0.35, wallMat, 0, 2.42, -D / 2 + 0.18);
+  box(0.35, H, D, wallMat, -W / 2 + 0.18, 2.42, 0);
+  box(0.35, H, D, wallMat, W / 2 - 0.18, 2.42, 0);
+  box(W + 0.8, 0.26, D + 0.8, roofMat, 0, H + 0.36, 0);
+  box(W + 0.2, 0.18, 0.28, trimMat, 0, H + 0.16, D / 2 + 0.12);
+  box(W - 0.5, 0.24, 0.32, trimMat, 0, 0.3, D / 2 - 0.02);
+  for (const lx of [-W / 2 + 0.28, -3.35, 0, 3.35, W / 2 - 0.28]) {
+    box(0.14, H - 0.2, 0.2, trimMat, lx, 2.38, D / 2 - 0.02);
+  }
+  box(W - 1.1, 2.9, 0.07, glassMat, 0, 2.05, D / 2 - 0.03);
+
+  const signPoleGeo = new THREE.BoxGeometry(0.16, 0.9, 0.16);
+  for (const lx of [-2.5, 2.5]) {
+    const pole = new THREE.Mesh(signPoleGeo, trimMat);
+    pole.position.set(lx, H + 0.86, D / 2 - 0.1);
+    g.add(pole);
+  }
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(7.8, 1.72), new THREE.MeshBasicMaterial({ map: makeDealerSignTexture() }));
+  sign.position.set(0, H + 1.55, D / 2 - 0.02);
+  g.add(sign);
+  const signBack = new THREE.Mesh(new THREE.BoxGeometry(8, 1.9, 0.14), roofMat);
+  signBack.position.set(0, H + 1.55, D / 2 - 0.12);
+  g.add(signBack);
+
+  for (const lx of [-3.5, 0, 3.5]) {
+    box(2.55, 0.16, 4.25, trimMat, lx, 0.3, -0.35);
+  }
+  buildShowroomCar(g, -3.5, -0.35, 0x2f6fa8);
+  buildShowroomCar(g, 0, -0.35, 0xe8752a);
+  buildShowroomCar(g, 3.5, -0.35, 0xb83d2f);
+
+  const interiorLight = new THREE.PointLight(0xc9f4ff, 30, 18, 2);
+  interiorLight.position.set(0, 3.7, 0.4);
+  g.add(interiorLight);
+  const porchLight = new THREE.PointLight(0x2ee6cf, 18, 14, 2);
+  porchLight.position.set(0, 3.2, D / 2 + 1.3);
+  g.add(porchLight);
+
+  for (let lx = -4.9; lx <= 4.91; lx += 1.96) {
+    addCollider(DEALER.x + lx, DEALER.z + D / 2 - 0.05, 0.45);
+    addCollider(DEALER.x + lx, DEALER.z - D / 2 + 0.05, 0.45);
+  }
+  for (const lx of [-W / 2 + 0.1, W / 2 - 0.1]) {
+    for (let lz = -3.1; lz <= 3.11; lz += 1.55) {
+      addCollider(DEALER.x + lx, DEALER.z + lz, 0.45);
+    }
+  }
+}
+
 buildTrees();
 buildBushes();
 buildRocks();
 buildGarage();
+buildDealer();
 
 function enableStaticShadows() {
   scene.traverse((obj) => {
@@ -1752,6 +1952,16 @@ function buildPickup(group, detail = 1) {
   addBox(1.82, 0.62, 1.66, glassMat, 0, 1.68, 0.16);
   addBox(1.86, 0.14, 1.78, paintMat, 0, 2.05, 0.16);
   addBox(1.82, 0.62, 0.12, paintMat, 0, 1.7, -0.72);
+  addBox(1.64, 0.04, 1.56, trimMat, 0, 1.965, 0.16);
+  addBox(1.62, 0.09, 0.1, trimMat, 0, 1.95, 0.94);
+  for (const sx of [-1, 1]) {
+    addBox(0.08, 0.62, 0.1, trimMat, sx * 0.86, 1.69, 0.9);
+    addBox(0.08, 0.64, 0.14, trimMat, sx * 0.86, 1.69, -0.54);
+    addBox(0.06, 0.26, 1.34, paintMat, sx * 0.86, 1.48, 0.18);
+    addBox(0.06, 0.05, 1.4, trimMat, sx * 0.86, 1.965, 0.18);
+    addBox(0.05, 0.06, 0.26, trimMat, sx * 0.82, 1.58, 0.3);
+    if (!low) addBox(0.04, 0.05, 0.18, chromeMat, sx * 0.82, 1.56, 0.66);
+  }
   addBox(1.8, 0.08, 1.86, trimMat, 0, 1.34, -1.5);
   addBox(0.1, 0.4, 1.9, paintMat, 0.9, 1.55, -1.5);
   addBox(0.1, 0.4, 1.9, paintMat, -0.9, 1.55, -1.5);
@@ -1971,9 +2181,18 @@ const VEHICLES = {
 const VEHICLE_KEY = 'offroad-expedition-vehicle';
 const COIN_KEY = 'offroad-expedition-coins';
 const OWNED_KEY = 'offroad-expedition-owned';
+const UPGRADE_KEY = 'offroad-expedition-upgrades';
+const UPGRADE_MAX_LEVEL = 3;
+const UPGRADE_DEFS = {
+  engine: { name: 'MOTOR', tag: 'Hız ve ivmelenme', costs: [100, 200, 350] },
+  grip: { name: 'YOL TUTUŞU', tag: 'Viraj ve çamur tutuşu', costs: [100, 200, 350] },
+  brakes: { name: 'FREN', tag: 'Daha kısa fren mesafesi', costs: [100, 200, 350] },
+};
 let coinBalance = 0;
 let selectedVehicleId = 'buggy';
 const ownedVehicles = new Set(['buggy']);
+const upgradeLevels = {};
+for (const id of Object.keys(VEHICLES)) upgradeLevels[id] = { engine: 0, grip: 0, brakes: 0 };
 try {
   const storedCoins = parseInt(localStorage.getItem(COIN_KEY) || '0', 10);
   if (Number.isFinite(storedCoins) && storedCoins > 0) coinBalance = storedCoins;
@@ -2003,11 +2222,50 @@ try {
 } catch (err) {
   void err;
 }
+try {
+  const raw = localStorage.getItem(UPGRADE_KEY);
+  if (raw !== null) {
+    const stored = JSON.parse(raw);
+    for (const id of Object.keys(VEHICLES)) {
+      const saved = stored && stored[id];
+      if (!saved || typeof saved !== 'object') continue;
+      for (const key of Object.keys(UPGRADE_DEFS)) {
+        const lvl = Number(saved[key]);
+        if (!Number.isFinite(lvl)) continue;
+        upgradeLevels[id][key] = Math.min(UPGRADE_MAX_LEVEL, Math.max(0, Math.trunc(lvl)));
+      }
+    }
+  }
+} catch (err) {
+  void err;
+}
+
+function getVehicleStats(vehicleId) {
+  const spec = VEHICLES[vehicleId] || VEHICLES.buggy;
+  const base = spec.stats;
+  const levels = upgradeLevels[spec.id] || { engine: 0, grip: 0, brakes: 0 };
+  const engine = levels.engine || 0;
+  const grip = levels.grip || 0;
+  const brakes = levels.brakes || 0;
+  return {
+    ...base,
+    maxSpeed: base.maxSpeed * (1 + 0.03 * engine),
+    handMax: base.handMax * (1 + 0.025 * engine),
+    accel: base.accel * (1 + 0.07 * engine),
+    gripBase: base.gripBase * (1 + 0.06 * grip),
+    gripDrift: base.gripDrift * (1 + 0.05 * grip),
+    handGrip: base.handGrip * (1 + 0.05 * grip),
+    turn: base.turn * (1 + 0.025 * grip),
+    mudGrip: 0.12 * grip,
+    brake: 1 + 0.15 * brakes,
+  };
+}
 
 const carGroup = new THREE.Group();
 carGroup.rotation.order = 'YXZ';
 scene.add(carGroup);
 const initialVehicle = VEHICLES[selectedVehicleId];
+const initialStats = getVehicleStats(selectedVehicleId);
 let carDetail = initialQuality.detail;
 initialVehicle.build(carGroup, carDetail);
 
@@ -2048,9 +2306,9 @@ const car = {
   climbSlope: 0,
   crestCooldown: 0,
   spec: initialVehicle,
-  stats: initialVehicle.stats,
-  radius: initialVehicle.stats.radius,
-  wheelRadius: initialVehicle.stats.wheelRadius,
+  stats: initialStats,
+  radius: initialStats.radius,
+  wheelRadius: initialStats.wheelRadius,
 };
 
 const carShadow = new THREE.Mesh(
@@ -2100,6 +2358,14 @@ function saveOwnedVehicles() {
   }
 }
 
+function saveUpgradeLevels() {
+  try {
+    localStorage.setItem(UPGRADE_KEY, JSON.stringify(upgradeLevels));
+  } catch (err) {
+    void err;
+  }
+}
+
 function updateCoinLabels() {
   const label = coinBalance.toLocaleString('tr-TR');
   for (const el of document.querySelectorAll('[data-coins]')) el.textContent = label;
@@ -2123,6 +2389,115 @@ function spendCoins(amount) {
   return true;
 }
 
+const DEV_PICKUP_COINS = 750;
+let menuCheatArrows = [];
+
+function devGrantPickupCoins() {
+  addCoins(DEV_PICKUP_COINS, 'Geliştirici');
+  audio.init();
+  audio.chime();
+}
+
+function refreshUpgradePanels() {
+  const spec = car.spec;
+  const levels = upgradeLevels[spec.id] || {};
+  for (const el of document.querySelectorAll('[data-upgrade-vehicle]')) el.textContent = spec.name;
+  const markup = Object.entries(UPGRADE_DEFS)
+    .map(([id, def]) => {
+      const level = levels[id] || 0;
+      const maxed = level >= UPGRADE_MAX_LEVEL;
+      const cost = maxed ? 0 : def.costs[level];
+      return `<button class="upgrade-btn${maxed ? ' maxed' : ''}" data-upgrade="${id}" type="button"${maxed ? ' disabled' : ''}>
+        <span class="upgrade-top"><span class="upgrade-name">${def.name}</span><span class="upgrade-level">SV. ${level}/${UPGRADE_MAX_LEVEL}</span></span>
+        <span class="upgrade-desc">${def.tag}</span>
+        <span class="upgrade-cost">${maxed ? 'MAKS SEVİYE' : `${cost} COIN`}</span>
+      </button>`;
+    })
+    .join('');
+  for (const panel of document.querySelectorAll('[data-upgrade-panel]')) panel.innerHTML = markup;
+}
+
+function buyUpgrade(id) {
+  const def = UPGRADE_DEFS[id];
+  const spec = car.spec;
+  if (!def || !spec) return;
+  const levels = upgradeLevels[spec.id];
+  if (!levels) return;
+  const level = levels[id] || 0;
+  if (level >= UPGRADE_MAX_LEVEL) return;
+  const cost = def.costs[level];
+  if (!spendCoins(cost)) {
+    toast(`${spec.name} ${def.name} için ${cost - coinBalance} coin daha gerekli`, 1900);
+    audio.tone(220, 0.18, 'sawtooth', 0.06, 0.05);
+    return;
+  }
+  levels[id] = level + 1;
+  saveUpgradeLevels();
+  car.stats = getVehicleStats(spec.id);
+  refreshUpgradePanels();
+  audio.chime();
+  toast(`${spec.name} · ${def.name} SV. ${level + 1}!`, 1700);
+}
+
+function devResetCoins() {
+  coinBalance = 0;
+  saveCoins();
+  updateCoinLabels();
+  toast('Geliştirici: coinler sıfırlandı', 1700);
+  audio.init();
+  audio.chime();
+}
+
+function devResetVehicles() {
+  ownedVehicles.clear();
+  ownedVehicles.add('buggy');
+  saveOwnedVehicles();
+  if (selectedVehicleId !== 'buggy') {
+    applyVehicle('buggy');
+  } else {
+    refreshVehicleButtons();
+  }
+  try {
+    localStorage.setItem(VEHICLE_KEY, 'buggy');
+  } catch (err) {
+    void err;
+  }
+  toast('Geliştirici: alınan araçlar sıfırlandı', 1700);
+  audio.init();
+  audio.chime();
+}
+
+function handleMenuCheat(code) {
+  if (state !== 'menu') {
+    menuCheatArrows = [];
+    return false;
+  }
+  if (code === 'ArrowLeft' || code === 'ArrowRight' || code === 'ArrowUp' || code === 'ArrowDown') {
+    if (menuCheatArrows.length === 1 && menuCheatArrows[0] !== code) menuCheatArrows.push(code);
+    else menuCheatArrows = [code];
+    return false;
+  }
+  if (code === 'Enter') {
+    const arrows = menuCheatArrows.join(' ');
+    menuCheatArrows = [];
+    if (arrows === 'ArrowUp ArrowDown') {
+      devResetVehicles();
+      return true;
+    }
+    if (arrows === 'ArrowRight ArrowLeft') {
+      devGrantPickupCoins();
+      return true;
+    }
+    if (arrows === 'ArrowLeft ArrowRight') {
+      devResetCoins();
+      return true;
+    }
+    return false;
+  }
+  menuCheatArrows = [];
+  return false;
+}
+
 function refreshVehicleButtons() {
   for (const btn of document.querySelectorAll('[data-vehicle]')) {
     const spec = VEHICLES[btn.dataset.vehicle];
@@ -2131,11 +2506,33 @@ function refreshVehicleButtons() {
     btn.classList.toggle('locked', !owned);
     btn.classList.toggle('selected', owned && spec.id === selectedVehicleId);
     btn.dataset.price = spec.price ? String(spec.price) : '';
-    btn.title = owned ? `${spec.name} seç` : `${spec.name} · ${spec.price} coin`;
+    btn.title = owned ? `${spec.name} seç` : `${spec.name} · galeriden satın al`;
   }
+  refreshUpgradePanels();
+  refreshDealerPanels();
 }
 
-function tryBuyVehicle(id) {
+function refreshDealerPanels() {
+  const markup = Object.values(VEHICLES)
+    .map((spec) => {
+      const owned = ownedVehicles.has(spec.id);
+      const status = owned ? (spec.price > 0 ? 'SATIN ALINDI' : 'BAŞLANGIÇ ARACI') : `${spec.price} COIN`;
+      return `<button class="garage-card dealer-card${owned ? ' owned' : ''}" data-buy-vehicle="${spec.id}" type="button"${owned ? ' disabled' : ''}>
+        <span class="garage-card-head">
+          <span class="garage-name">${spec.name}</span>
+          <span class="garage-nick">${spec.tag}</span>
+        </span>
+        <span class="dealer-card-foot">
+          <span class="dealer-price">${status}</span>
+          <span class="dealer-status">${owned ? 'GARAJDA' : 'SATIN AL'}</span>
+        </span>
+      </button>`;
+    })
+    .join('');
+  for (const panel of document.querySelectorAll('[data-dealer-panel]')) panel.innerHTML = markup;
+}
+
+function buyVehicle(id) {
   const spec = VEHICLES[id];
   if (!spec || ownedVehicles.has(id)) return false;
   if (coinBalance < spec.price) {
@@ -2148,9 +2545,8 @@ function tryBuyVehicle(id) {
   saveOwnedVehicles();
   updateCoinLabels();
   refreshVehicleButtons();
-  applyVehicle(id, false);
   audio.chime();
-  toast(`${spec.name} satın alındı!`, 1700);
+  toast(`${spec.name} satın alındı! Ana menüden veya garajdan seçebilirsin.`, 2100);
   return true;
 }
 
@@ -2232,7 +2628,8 @@ function applyVehicle(id, announce = false) {
   const spec = VEHICLES[id];
   if (!spec) return;
   if (!ownedVehicles.has(id)) {
-    tryBuyVehicle(id);
+    toast(`${spec.name} haritadaki galeriden satın alınabilir`, 1700);
+    audio.tone(220, 0.18, 'sawtooth', 0.06, 0.05);
     return;
   }
   if (spec === car.spec) {
@@ -2246,10 +2643,11 @@ function applyVehicle(id, announce = false) {
   spec.build(carGroup, carDetail);
   enableCarShadows();
   if (carrying) attachCrateToCar(spec);
+  const stats = getVehicleStats(spec.id);
   car.spec = spec;
-  car.stats = spec.stats;
-  car.radius = spec.stats.radius;
-  car.wheelRadius = spec.stats.wheelRadius;
+  car.stats = stats;
+  car.radius = stats.radius;
+  car.wheelRadius = stats.wheelRadius;
   carShadow.scale.set(spec.shadow.w / 5.4, spec.shadow.d / 7.4, 1);
   selectedVehicleId = spec.id;
   refreshVehicleButtons();
@@ -2349,6 +2747,7 @@ let collectedCount = 0;
 let lastRespawn = { x: 0, z: 0, heading: 0 };
 let state = 'menu';
 let garageLatch = false;
+let dealerLatch = false;
 let garageOpenedVehicle = 'buggy';
 let mode = 'race';
 let elapsed = 0;
@@ -2486,6 +2885,7 @@ function generateCourse() {
         }
       }
       if (!ok) continue;
+      if (inStructurePad(x, z, 10)) continue;
       if (terrainSlope(x, z, 3) > 0.55) continue;
       if (terrainHeight(x, z) > 15) continue;
       pick = { x, z };
@@ -2820,14 +3220,7 @@ function clearCoins() {
 
 function coinSpotOk(x, z, spots, avoid) {
   if (Math.hypot(x, z) > 330) return false;
-  if (
-    x > GARAGE_PAD.x0 - 5 &&
-    x < GARAGE_PAD.x1 + 5 &&
-    z > GARAGE_PAD.z0 - 5 &&
-    z < GARAGE_PAD.z1 + 5
-  ) {
-    return false;
-  }
+  if (inStructurePad(x, z, 5)) return false;
   if (terrainSlope(x, z, 3) > 0.55 || terrainHeight(x, z) > 15) return false;
   for (const c of colliders) {
     if (Math.hypot(c.x - x, c.z - z) < c.r + 9) return false;
@@ -3067,12 +3460,14 @@ function startGame(selectedMode = 'race') {
   shake = 0;
   state = 'playing';
   garageLatch = false;
-  document.body.classList.remove('paused', 'finished', 'garage');
+  dealerLatch = false;
+  document.body.classList.remove('paused', 'finished', 'garage', 'dealer');
   document.body.classList.add('playing');
   dom.overlayStart.classList.add('hidden');
   dom.overlayPause.classList.add('hidden');
   dom.overlayEnd.classList.add('hidden');
   dom.overlayGarage.classList.add('hidden');
+  dom.overlayDealer.classList.add('hidden');
   dom.timer.textContent = mode === 'race' ? '00:00.00' : '0';
   dom.cpCount.textContent = '0';
 
@@ -3096,11 +3491,13 @@ function goToMenu() {
   cpsGroup.visible = false;
   state = 'menu';
   garageLatch = false;
-  document.body.classList.remove('playing', 'paused', 'finished', 'garage');
+  dealerLatch = false;
+  document.body.classList.remove('playing', 'paused', 'finished', 'garage', 'dealer');
   dom.overlayStart.classList.remove('hidden');
   dom.overlayPause.classList.add('hidden');
   dom.overlayEnd.classList.add('hidden');
   dom.overlayGarage.classList.add('hidden');
+  dom.overlayDealer.classList.add('hidden');
   dom.toast.classList.remove('show');
   resetCameraRig(false);
   resetCarTo(0, 0, 0);
@@ -3162,6 +3559,45 @@ function checkGarageZone() {
     return;
   }
   if (!garageLatch) openGarage();
+}
+
+function openDealer() {
+  if (state !== 'playing') return;
+  state = 'dealer';
+  dealerLatch = true;
+  car.vel.set(0, 0);
+  car.speed = 0;
+  car.lateral = 0;
+  car.slip = 0;
+  car.drift = 0;
+  car.steer = 0;
+  for (const k of Object.keys(virtual)) virtual[k] = false;
+  document.querySelectorAll('.tbtn.active').forEach((b) => b.classList.remove('active'));
+  document.body.classList.remove('playing');
+  document.body.classList.add('dealer');
+  dom.overlayDealer.classList.remove('hidden');
+  dom.toast.classList.remove('show');
+  refreshDealerPanels();
+  audio.setEngine(0, false, false);
+  audio.click();
+}
+
+function closeDealer() {
+  if (state !== 'dealer') return;
+  state = 'playing';
+  document.body.classList.remove('dealer');
+  document.body.classList.add('playing');
+  dom.overlayDealer.classList.add('hidden');
+  audio.click();
+}
+
+function checkDealerZone() {
+  const inside = inDealerZone(car.pos.x, car.pos.z);
+  if (!inside) {
+    dealerLatch = false;
+    return;
+  }
+  if (!dealerLatch) openDealer();
 }
 
 function collectCheckpoint(cp) {
@@ -3248,7 +3684,7 @@ function updateCar(dt) {
   const throttle = inputThrottle() ? 1 : 0;
   const brake = inputBrake() ? 1 : 0;
   const hand = inputHand();
-  const st = car.stats || VEHICLES.buggy.stats;
+  const st = car.stats || getVehicleStats('buggy');
   const steerInput = (inputLeft() ? 1 : 0) - (inputRight() ? 1 : 0);
   car.bumpCooldown = Math.max(0, car.bumpCooldown - dt);
   car.crestCooldown = Math.max(0, car.crestCooldown - dt);
@@ -3257,6 +3693,7 @@ function updateCar(dt) {
   car.mud = damp(car.mud, supportNow.mud, 7, dt);
   car.sink = damp(car.sink, car.mud * 0.2, 6, dt);
   const mud = car.mud;
+  const mudGrip = st.mudGrip || 0;
   const air = car.airborne;
   let slopeNow = 0;
 
@@ -3272,10 +3709,10 @@ function updateCar(dt) {
   const cargo = mode === 'freestyle' && free.carrying ? 1 - st.cargoPenalty : 1;
   const maxSpeed = (hand ? st.handMax : st.maxSpeed) * cargo;
   if (!air && throttle && vF < maxSpeed) {
-    vF += st.accel * (1 - 0.35 * mud) * dt;
+    vF += st.accel * (1 - 0.35 * mud * (1 - mudGrip)) * dt;
   }
   if (!air && brake) {
-    const brakePower = 1 - 0.3 * mud;
+    const brakePower = (1 - 0.3 * mud * (1 - mudGrip)) * (st.brake || 1);
     if (vF > 0.6) vF -= 28 * brakePower * dt;
     else vF -= 8.5 * brakePower * dt;
   }
@@ -3307,14 +3744,14 @@ function updateCar(dt) {
   const drift = smoothstep(st.driftMin, st.driftMax, Math.abs(vF));
   let grip = hand ? st.handGrip : lerp(st.gripBase, st.gripDrift, drift);
   if (air) grip = 0.25;
-  else grip *= 1 - 0.55 * mud;
+  else grip *= 1 - 0.55 * mud * (1 - mudGrip);
   vL *= Math.exp(-grip * dt);
   vL = clamp(vL, -18, 18);
 
   const speedAuth = clamp(Math.abs(vF) / 5, 0, 1) * (1 - 0.35 * clamp(Math.abs(vF) / 42, 0, 1));
   const turnRate =
     car.steer * st.turn * speedAuth * (vF >= 0 ? 1 : -1) * (hand && !air ? 1.2 : 1) * (1 + drift * 0.35) *
-    (air ? 0.35 : 1 - 0.25 * mud);
+    (air ? 0.35 : 1 - 0.25 * mud * (1 - mudGrip));
   car.heading += turnRate * dt;
 
   const nf = new THREE.Vector2(Math.sin(car.heading), Math.cos(car.heading));
@@ -3752,6 +4189,15 @@ function drawMinimap(time) {
   ctx.strokeRect(-3.4, -3.4, 6.8, 6.8);
   ctx.restore();
 
+  ctx.save();
+  ctx.translate(mx(DEALER.x), my(DEALER.z));
+  ctx.fillStyle = 'rgba(46,230,207,0.9)';
+  ctx.fillRect(-3.6, -2.4, 7.2, 4.8);
+  ctx.strokeStyle = 'rgba(8,18,14,0.9)';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(-3.6, -2.4, 7.2, 4.8);
+  ctx.restore();
+
   for (const c of coinPickups) {
     if (c.collected) continue;
     ctx.fillStyle = '#ffd166';
@@ -3883,18 +4329,21 @@ function bindInputs() {
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
     keys[e.code] = true;
     if (e.repeat) return;
+    if (handleMenuCheat(e.code)) return;
     if (e.code === 'KeyR') respawn();
     if (e.code === 'KeyC' && (state === 'playing' || state === 'paused')) resetCameraRig(true);
     if (e.code === 'KeyV') cycleCameraView();
     if (e.code === 'KeyF') toggleFullscreen();
     if (e.code === 'KeyP' || e.code === 'Escape') {
       if (state === 'garage') closeGarage();
+      else if (state === 'dealer') closeDealer();
       else togglePause();
     }
     if (e.code === 'Enter') {
       if (state === 'menu' || state === 'finished') startGame('race');
       else if (state === 'paused') togglePause();
       else if (state === 'garage') closeGarage();
+      else if (state === 'dealer') closeDealer();
     }
   });
   window.addEventListener('keyup', (e) => {
@@ -4004,10 +4453,25 @@ function bindInputs() {
       applyVehicle(btn.dataset.vehicle, !inOverlay);
     });
   });
+  document.querySelectorAll('[data-upgrade-panel]').forEach((panel) => {
+    panel.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-upgrade]');
+      if (!btn || btn.disabled) return;
+      buyUpgrade(btn.dataset.upgrade);
+    });
+  });
+  document.querySelectorAll('[data-dealer-panel]').forEach((panel) => {
+    panel.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-buy-vehicle]');
+      if (!btn || btn.disabled) return;
+      buyVehicle(btn.dataset.buyVehicle);
+    });
+  });
   document.querySelectorAll('[data-quality]').forEach((btn) => {
     btn.addEventListener('click', () => applyQuality(btn.dataset.quality, state === 'playing'));
   });
   dom.btnGarageClose.addEventListener('click', closeGarage);
+  dom.btnDealerClose.addEventListener('click', closeDealer);
   if (dom.btnCamera) dom.btnCamera.addEventListener('click', cycleCameraView);
   if (dom.btnFullscreen) dom.btnFullscreen.addEventListener('click', toggleFullscreen);
   if (dom.btnFullscreenMenu) dom.btnFullscreenMenu.addEventListener('click', toggleFullscreen);
@@ -4067,6 +4531,7 @@ function frame() {
       updateFreestyle(dt);
     }
     checkGarageZone();
+    checkDealerZone();
   }
 
   updateCarVisual(state === 'playing' ? dt : Math.min(dt, 0.05));

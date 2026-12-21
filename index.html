@@ -58,7 +58,7 @@
   <div class="panel">
     <div class="panel-tag">3D ARAZİ OYUNU</div>
     <h1>OFFROAD <span>EXPEDITION</span></h1>
-    <p class="lead">İki mod: <b>Yarış</b>ta zamana karşı 10 kontrol noktası topla, <b>Freestyle</b>da kutu taşı ve görevleri tamamla. Coin topla, yarışlarda kazan ve garajdan yeni araçlar satın al. Garajın önünden yola çık, tepeler ve kayalar arasında yolunu bul.</p>
+    <p class="lead">İki mod: <b>Yarış</b>ta zamana karşı 10 kontrol noktası topla, <b>Freestyle</b>da kutu taşı ve görevleri tamamla. Coin topla, yarışlarda kazan; yeni araçları haritadaki galeriden satın al, seçimini buradan veya garajdan yap ve araçlarını garajda geliştir. Garajın önünden yola çık, tepeler ve kayalar arasında yolunu bul.</p>
     <div class="mode-select">
       <button id="btn-start-race" class="mode-btn race" type="button">
         <span class="mode-name">YARIŞ</span>
@@ -70,7 +70,7 @@
       </button>
     </div>
     <div class="vehicle-select">
-      <div class="vehicle-head"><span>GARAJ</span><span class="vehicle-unlocked coin-line">BAKİYE <strong data-coins>0</strong> COIN</span></div>
+      <div class="vehicle-head"><span>ARAÇ SEÇ</span><span class="vehicle-unlocked coin-line">BAKİYE <strong data-coins>0</strong> COIN</span></div>
       <div class="vehicle-options">
         <button class="vehicle-btn selected" data-vehicle="buggy" type="button">
           <span class="vehicle-name">BUGGY</span>
@@ -163,7 +163,7 @@
   <div class="panel compact garage-panel">
     <div class="panel-tag">GARAJ</div>
     <h2>ARAÇ SEÇ</h2>
-    <p class="lead">Garaja dokundun. Coinlerle yeni araç satın al, aracını seç ve sürüşe kaldığın yerden devam et.</p>
+    <p class="lead">Garaja dokundun. Aracını seç, aracını geliştir ve sürüşe kaldığın yerden devam et. Yeni araçlar haritadaki galeriden satın alınır.</p>
     <div class="garage-balance">BAKİYE <strong data-coins>0</strong> COIN</div>
     <div class="garage-options">
       <button class="garage-card selected" data-vehicle="buggy" type="button">
@@ -200,7 +200,22 @@
         </span>
       </button>
     </div>
+    <div class="upgrade-select garage-upgrades">
+      <div class="vehicle-head"><span>GELİŞTİRME · <strong class="upgrade-vehicle" data-upgrade-vehicle>BUGGY</strong></span><span class="vehicle-unlocked">Coin ile yükselt</span></div>
+      <div class="upgrade-options" data-upgrade-panel></div>
+    </div>
     <button id="btn-garage-close" class="primary" type="button">SÜRÜŞE DÖN</button>
+  </div>
+</div>
+
+<div id="overlay-dealer" class="overlay hidden">
+  <div class="panel compact garage-panel dealer-panel">
+    <div class="panel-tag">GALERİ</div>
+    <h2>ARAÇ VİTRİNİ</h2>
+    <p class="lead">Beğendiğin aracı satın al. Satın aldığın araçlar ana menüde ve garajda seçilebilir; geliştirmeler garajda yapılır.</p>
+    <div class="garage-balance">BAKİYE <strong data-coins>0</strong> COIN</div>
+    <div class="garage-options dealer-options" data-dealer-panel></div>
+    <button id="btn-dealer-close" class="primary" type="button">GALERİDEN ÇIK</button>
   </div>
 </div>
 
