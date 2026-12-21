@@ -2448,9 +2448,24 @@ function devResetCoins() {
   audio.chime();
 }
 
+function devResetUpgrades(notify = true) {
+  for (const id of Object.keys(upgradeLevels)) {
+    for (const key of Object.keys(UPGRADE_DEFS)) upgradeLevels[id][key] = 0;
+  }
+  saveUpgradeLevels();
+  if (car.spec) car.stats = getVehicleStats(car.spec.id);
+  refreshUpgradePanels();
+  if (notify) {
+    toast('Geliştirici: geliştirmeler sıfırlandı', 1700);
+    audio.init();
+    audio.chime();
+  }
+}
+
 function devResetVehicles() {
   ownedVehicles.clear();
   ownedVehicles.add('buggy');
+  devResetUpgrades(false);
   saveOwnedVehicles();
   if (selectedVehicleId !== 'buggy') {
     applyVehicle('buggy');
@@ -2462,7 +2477,7 @@ function devResetVehicles() {
   } catch (err) {
     void err;
   }
-  toast('Geliştirici: alınan araçlar sıfırlandı', 1700);
+  toast('Geliştirici: araçlar ve geliştirmeler sıfırlandı', 1700);
   audio.init();
   audio.chime();
 }
