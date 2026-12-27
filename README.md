@@ -4,7 +4,7 @@ Three.js ile yapılmış, tarayıcıda çalışan 3D offroad oyunu. Harici varl�
 
 ## Özellikler
 
-- **Yarış modu:** 10 kontrol noktası, kronometre ve en iyi süre kaydı
+- **Yarış modu:** START çizgisinden FINISH çizgisine uzanan toprak yol, kronometre, yol ilerleme yüzdesi ve en iyi süre kaydı
 - **Freestyle modu:** kutu taşıma ve keşif görevleri
 - **Üç araç:** çevik **Buggy** (ücretsiz), ağır **240 Wagon** ("İsveç Kutusu", 300 coin) ve yük taşımada güçlü **Kamyonet** (700 coin)
 - **Coin sistemi:** haritadaki altın coinleri topla (her biri +5), yarışı bitirince +100 ve Freestyle görevi tamamlayınca +35 coin kazan; bakiye `localStorage`'da saklanır
@@ -12,7 +12,9 @@ Three.js ile yapılmış, tarayıcıda çalışan 3D offroad oyunu. Harici varl�
 - **Galeri:** haritadaki vitrin binasına yaklaşınca açılan araç satın alma ekranı; kilitli araçları coinle satın al, sahiplik `localStorage`'da saklanır (satın alınan araç otomatik seçilmez)
 - **Araç geliştirme:** garajda her araç için coin harcayarak **Motor** (hız ve ivmelenme), **Yol Tutuşu** (viraj ve çamur tutuşu) ve **Fren** (fren mesafesi) seviyelerini yükselt; seviyeler `localStorage`'da saklanır
 - **Kamera açıları:** takip, kaput, iç kamera ve uzak görünüm (`V` ile veya KAM düğmesiyle)
-- **Grafik kalite ayarı:** Çok Düşük (eski telefonlar) / Düşük / Orta / Yüksek; gölge, yansıma, bitki örtüsü ve araç modeli detayını cihaza göre ayarlar
+- **Grafik kalite ayarı:** Çok Düşük (eski telefonlar) / Düşük / Orta / Yüksek; gölge, yansıma, bitki örtüsü ve araç modeli detayını cihaza göre ayarlar (Yüksek ayrıca kalıcı tekerlek izleri bırakır)
+- **Ayarlar menüsü:** uzak detay azaltma, FPS göstergesi, römork ve sinematik kamera açma/kapama
+- **Sinematik finish kamerası:** yarış bitince aracın etrafında dönen sinematik kamera (ayarlardan kapatılabilir, dokunarak/Enter ile atlanabilir)
 - **Gerçekçi sürüş hissi:** yaylı süspansiyon, çamura batma ve yavaşlama, eğimden hızla çıkınca havaya kalkma ve inişte süspansiyon sıkışması
 - Prosedürel arazi, çamur alanları, dağ sınırı, ağaçlar, kayalar, drift fiziği, toz partikülleri, minimap, hız göstergesi
 - Klavye, fare ve dokunmatik kontroller; WebAudio ile üretilen motor ve çarpma sesleri

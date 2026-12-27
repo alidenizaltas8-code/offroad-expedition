@@ -23,11 +23,12 @@
     <div class="brand"><span class="brand-main">OFFROAD</span><span class="brand-sub">EXPEDITION</span></div>
     <div class="stats">
       <div class="stat" id="stat-time"><span class="stat-label" id="label-time">ZAMAN</span><strong id="timer">00:00.00</strong></div>
-      <div class="stat" id="stat-cp"><span class="stat-label" id="label-cp">KONTROL</span><strong id="cp-race"><span id="cp-count">0</span><span class="dim">/</span><span id="cp-total">10</span></strong><strong id="cp-free" class="hidden">KUTU AL</strong></div>
+      <div class="stat" id="stat-cp"><span class="stat-label" id="label-cp">YOL</span><strong id="cp-race"><span id="cp-count">0</span><span class="dim">%</span></strong><strong id="cp-free" class="hidden">KUTU AL</strong></div>
       <div class="stat" id="stat-best"><span class="stat-label">EN İYİ</span><strong id="best">--:--.--</strong></div>
       <div class="stat" id="stat-coins"><span class="stat-label">COIN</span><strong data-coins>0</strong></div>
     </div>
     <div class="top-actions">
+      <div id="fps-meter" class="fps-badge hidden">FPS <strong id="fps-value">--</strong></div>
       <button id="btn-camera" class="icon-btn" type="button">KAM</button>
       <button id="btn-fullscreen" class="icon-btn" type="button">TAM</button>
       <button id="btn-mute" class="icon-btn" type="button">SES</button>
@@ -58,11 +59,11 @@
   <div class="panel">
     <div class="panel-tag">3D ARAZİ OYUNU</div>
     <h1>OFFROAD <span>EXPEDITION</span></h1>
-    <p class="lead">İki mod: <b>Yarış</b>ta zamana karşı 10 kontrol noktası topla, <b>Freestyle</b>da kutu taşı ve görevleri tamamla. Coin topla, yarışlarda kazan; yeni araçları haritadaki galeriden satın al, seçimini buradan veya garajdan yap ve araçlarını garajda geliştir. Garajın önünden yola çık, tepeler ve kayalar arasında yolunu bul.</p>
+    <p class="lead">İki mod: <b>Yarış</b>ta toprak yolun START çizgisinden FINISH çizgisine ilk sen ulaş, <b>Freestyle</b>da kutu taşı ve görevleri tamamla. Coin topla, yarışlarda kazan; yeni araçları haritadaki galeriden satın al, seçimini buradan veya garajdan yap ve araçlarını garajda geliştir. Garajın önünden yola çık, tepeler ve kayalar arasında yolunu bul.</p>
     <div class="mode-select">
       <button id="btn-start-race" class="mode-btn race" type="button">
         <span class="mode-name">YARIŞ</span>
-        <span class="mode-desc">Zamana karşı 10 kontrol noktası</span>
+        <span class="mode-desc">Toprak yolda starttan finishe yarış</span>
       </button>
       <button id="btn-start-free" class="mode-btn free" type="button">
         <span class="mode-name">FREESTYLE</span>
@@ -86,7 +87,45 @@
         </button>
       </div>
     </div>
-    <div class="vehicle-select quality-select">
+    <div class="keys">
+      <div><span class="keycap">W</span><span class="keycap">↑</span> Gaz</div>
+      <div><span class="keycap">S</span><span class="keycap">↓</span> Fren / geri</div>
+      <div><span class="keycap">A</span><span class="keycap">D</span> Direksiyon</div>
+      <div><span class="keycap">BOŞLUK</span> El freni</div>
+      <div><span class="keycap">R</span> Aracı kurtar</div>
+      <div><span class="keycap">P</span> Duraklat</div>
+      <div><span class="keycap">C</span> Kamerayı sıfırla</div>
+      <div><span class="keycap">V</span> Kamera açısı</div>
+      <div><span class="keycap">F</span> Tam ekran</div>
+      <div><span class="keycap">FARE</span> Sürükle: kamera</div>
+    </div>
+    <div class="best-line">Yarış en iyi süresi: <strong id="start-best">--:--.--</strong></div>
+    <div class="menu-tools">
+      <button id="btn-settings-menu" class="ghost" type="button">AYARLAR</button>
+      <button id="btn-fullscreen-menu" class="ghost" type="button">TAM EKRAN</button>
+    </div>
+    <div class="touch-note">Sürükle: kamerayı döndür · Tekerlek: yakınlaştır · Çift tık: sıfırla · Dokunmatikte ekran tuşları görünür.</div>
+  </div>
+</div>
+
+<div id="overlay-pause" class="overlay hidden">
+  <div class="panel compact">
+    <div class="panel-tag">MOLA</div>
+    <h2>DURAKLATILDI</h2>
+    <p class="lead">Motor rölantide bekliyor.</p>
+    <button id="btn-resume" class="primary" type="button">DEVAM ET</button>
+    <button id="btn-settings-pause" class="ghost" type="button">AYARLAR</button>
+    <button id="btn-restart-pause" class="ghost" type="button">Yeniden başlat</button>
+    <button id="btn-menu-pause" class="ghost" type="button">Mod seç / ana menü</button>
+  </div>
+</div>
+
+<div id="overlay-settings" class="overlay hidden">
+  <div class="panel compact settings-panel">
+    <div class="panel-tag">AYARLAR</div>
+    <h2>AYARLAR</h2>
+    <p class="lead">Grafik kalitesini cihazına göre seç. Değişiklikler anında uygulanır.</p>
+    <div class="vehicle-select quality-select settings-quality">
       <div class="vehicle-head"><span>GRAFİK</span><span class="vehicle-unlocked">Cihazına göre seç</span></div>
       <div class="vehicle-options quality-options">
         <button class="vehicle-btn" data-quality="minimal" type="button">
@@ -103,106 +142,111 @@
         </button>
         <button class="vehicle-btn" data-quality="high" type="button">
           <span class="vehicle-name">YÜKSEK</span>
-          <span class="vehicle-tag">Tam detay</span>
+          <span class="vehicle-tag">Tam detay + iz</span>
         </button>
       </div>
     </div>
-    <div class="keys">
-      <div><span class="keycap">W</span><span class="keycap">↑</span> Gaz</div>
-      <div><span class="keycap">S</span><span class="keycap">↓</span> Fren / geri</div>
-      <div><span class="keycap">A</span><span class="keycap">D</span> Direksiyon</div>
-      <div><span class="keycap">BOŞLUK</span> El freni</div>
-      <div><span class="keycap">R</span> Aracı kurtar</div>
-      <div><span class="keycap">P</span> Duraklat</div>
-      <div><span class="keycap">C</span> Kamerayı sıfırla</div>
-      <div><span class="keycap">V</span> Kamera açısı</div>
-      <div><span class="keycap">F</span> Tam ekran</div>
-      <div><span class="keycap">FARE</span> Sürükle: kamera</div>
+    <div class="vehicle-select settings-section">
+      <div class="vehicle-head"><span>PERFORMANS</span><span class="vehicle-unlocked">Anında uygulanır</span></div>
+      <label class="setting-toggle" for="toggle-detail-reduce">
+        <span class="setting-toggle-text">
+          <strong>UZAK DETAY AZALTMA</strong>
+          <span>Kameradan uzak çalı, kaya, su ve gölgeleri azaltır</span>
+        </span>
+        <input id="toggle-detail-reduce" type="checkbox" checked>
+        <span class="switch" aria-hidden="true"></span>
+      </label>
+      <label class="setting-toggle" for="toggle-fps">
+        <span class="setting-toggle-text">
+          <strong>FPS GÖSTERGESİ</strong>
+          <span>Anlık kare hızını ekranın üstünde gösterir</span>
+        </span>
+        <input id="toggle-fps" type="checkbox">
+        <span class="switch" aria-hidden="true"></span>
+      </label>
     </div>
-    <div class="best-line">Yarış en iyi süresi: <strong id="start-best">--:--.--</strong></div>
-    <div class="menu-tools">
-      <button id="btn-fullscreen-menu" class="ghost" type="button">TAM EKRAN</button>
+    <div class="vehicle-select settings-section">
+      <div class="vehicle-head"><span>GÖRÜNÜM</span><span class="vehicle-unlocked">Anında uygulanır</span></div>
+      <label class="setting-toggle" for="toggle-cinematic">
+        <span class="setting-toggle-text">
+          <strong>SİNEMATİK KAMERA</strong>
+          <span>Yarışı bitirince otomatik sinematik kamera oynatır</span>
+        </span>
+        <input id="toggle-cinematic" type="checkbox" checked>
+        <span class="switch" aria-hidden="true"></span>
+      </label>
     </div>
-    <div class="touch-note">Sürükle: kamerayı döndür · Tekerlek: yakınlaştır · Çift tık: sıfırla · Dokunmatikte ekran tuşları görünür.</div>
-  </div>
-</div>
-
-<div id="overlay-pause" class="overlay hidden">
-  <div class="panel compact">
-    <div class="panel-tag">MOLA</div>
-    <h2>DURAKLATILDI</h2>
-    <p class="lead">Motor rölantide bekliyor.</p>
-    <div class="vehicle-select quality-select pause-quality">
-      <div class="vehicle-head"><span>GRAFİK</span><span class="vehicle-unlocked">Anında uygulanır</span></div>
-      <div class="vehicle-options quality-options">
-        <button class="vehicle-btn" data-quality="minimal" type="button">
-          <span class="vehicle-name">ÇOK DÜŞÜK</span>
-          <span class="vehicle-tag">Eski telefon</span>
-        </button>
-        <button class="vehicle-btn" data-quality="low" type="button">
-          <span class="vehicle-name">DÜŞÜK</span>
-          <span class="vehicle-tag">Performans</span>
-        </button>
-        <button class="vehicle-btn" data-quality="medium" type="button">
-          <span class="vehicle-name">ORTA</span>
-          <span class="vehicle-tag">Dengeli</span>
-        </button>
-        <button class="vehicle-btn" data-quality="high" type="button">
-          <span class="vehicle-name">YÜKSEK</span>
-          <span class="vehicle-tag">Tam detay</span>
-        </button>
-      </div>
+    <div class="vehicle-select settings-section">
+      <div class="vehicle-head"><span>TAŞIMA</span><span class="vehicle-unlocked">Anında uygulanır</span></div>
+      <label class="setting-toggle" for="toggle-trailer">
+        <span class="setting-toggle-text">
+          <strong>RÖMORK</strong>
+          <span>Kutu taşırken arka römork kullan (kamyonet hariç)</span>
+        </span>
+        <input id="toggle-trailer" type="checkbox" checked>
+        <span class="switch" aria-hidden="true"></span>
+      </label>
     </div>
-    <button id="btn-resume" class="primary" type="button">DEVAM ET</button>
-    <button id="btn-restart-pause" class="ghost" type="button">Yeniden başlat</button>
-    <button id="btn-menu-pause" class="ghost" type="button">Mod seç / ana menü</button>
+    <button id="btn-settings-close" class="primary" type="button">GERİ</button>
   </div>
 </div>
 
 <div id="overlay-garage" class="overlay hidden">
-  <div class="panel compact garage-panel">
+  <div class="panel garage-panel">
     <div class="panel-tag">GARAJ</div>
     <h2>ARAÇ SEÇ</h2>
     <p class="lead">Garaja dokundun. Aracını seç, aracını geliştir ve sürüşe kaldığın yerden devam et. Yeni araçlar haritadaki galeriden satın alınır.</p>
     <div class="garage-balance">BAKİYE <strong data-coins>0</strong> COIN</div>
-    <div class="garage-options">
-      <button class="garage-card selected" data-vehicle="buggy" type="button">
-        <span class="garage-card-head">
-          <span class="garage-name">BUGGY</span>
-          <span class="garage-nick">Hafif ve çevik</span>
-        </span>
-        <span class="garage-meters">
-          <span class="meter"><span class="meter-label">HIZ</span><span class="meter-track"><span class="meter-fill" style="width:100%"></span></span></span>
-          <span class="meter"><span class="meter-label">ÇEVİKLİK</span><span class="meter-track"><span class="meter-fill" style="width:100%"></span></span></span>
-          <span class="meter"><span class="meter-label">KARGO</span><span class="meter-track"><span class="meter-fill" style="width:88%"></span></span></span>
-        </span>
-      </button>
-      <button class="garage-card" data-vehicle="wagon240" type="button">
-        <span class="garage-card-head">
-          <span class="garage-name">240 WAGON</span>
-          <span class="garage-nick">İsveç Kutusu · ağır ve stabil</span>
-        </span>
-        <span class="garage-meters">
-          <span class="meter"><span class="meter-label">HIZ</span><span class="meter-track"><span class="meter-fill" style="width:88%"></span></span></span>
-          <span class="meter"><span class="meter-label">ÇEVİKLİK</span><span class="meter-track"><span class="meter-fill" style="width:86%"></span></span></span>
-          <span class="meter"><span class="meter-label">KARGO</span><span class="meter-track"><span class="meter-fill" style="width:95%"></span></span></span>
-        </span>
-      </button>
-      <button class="garage-card" data-vehicle="pickup" type="button">
-        <span class="garage-card-head">
-          <span class="garage-name">KAMYONET</span>
-          <span class="garage-nick">Ağır yük · sağlam</span>
-        </span>
-        <span class="garage-meters">
-          <span class="meter"><span class="meter-label">HIZ</span><span class="meter-track"><span class="meter-fill" style="width:92%"></span></span></span>
-          <span class="meter"><span class="meter-label">ÇEVİKLİK</span><span class="meter-track"><span class="meter-fill" style="width:78%"></span></span></span>
-          <span class="meter"><span class="meter-label">KARGO</span><span class="meter-track"><span class="meter-fill" style="width:100%"></span></span></span>
-        </span>
-      </button>
-    </div>
-    <div class="upgrade-select garage-upgrades">
-      <div class="vehicle-head"><span>GELİŞTİRME · <strong class="upgrade-vehicle" data-upgrade-vehicle>BUGGY</strong></span><span class="vehicle-unlocked">Coin ile yükselt</span></div>
-      <div class="upgrade-options" data-upgrade-panel></div>
+    <div class="garage-layout">
+      <section class="garage-vehicles">
+        <div class="garage-column-title">ARAÇLAR</div>
+        <div class="garage-options">
+          <button class="garage-card selected" data-vehicle="buggy" type="button">
+            <span class="garage-card-head">
+              <span class="garage-name">BUGGY</span>
+              <span class="garage-nick">Hafif ve çevik</span>
+            </span>
+            <span class="garage-meters">
+              <span class="meter"><span class="meter-label">HIZ</span><span class="meter-track"><span class="meter-fill" style="width:100%"></span></span></span>
+              <span class="meter"><span class="meter-label">ÇEVİKLİK</span><span class="meter-track"><span class="meter-fill" style="width:100%"></span></span></span>
+              <span class="meter"><span class="meter-label">KARGO</span><span class="meter-track"><span class="meter-fill" style="width:88%"></span></span></span>
+            </span>
+          </button>
+          <button class="garage-card" data-vehicle="wagon240" type="button">
+            <span class="garage-card-head">
+              <span class="garage-name">240 WAGON</span>
+              <span class="garage-nick">İsveç Kutusu · ağır ve stabil</span>
+            </span>
+            <span class="garage-meters">
+              <span class="meter"><span class="meter-label">HIZ</span><span class="meter-track"><span class="meter-fill" style="width:88%"></span></span></span>
+              <span class="meter"><span class="meter-label">ÇEVİKLİK</span><span class="meter-track"><span class="meter-fill" style="width:86%"></span></span></span>
+              <span class="meter"><span class="meter-label">KARGO</span><span class="meter-track"><span class="meter-fill" style="width:95%"></span></span></span>
+            </span>
+          </button>
+          <button class="garage-card" data-vehicle="pickup" type="button">
+            <span class="garage-card-head">
+              <span class="garage-name">KAMYONET</span>
+              <span class="garage-nick">Ağır yük · sağlam</span>
+            </span>
+            <span class="garage-meters">
+              <span class="meter"><span class="meter-label">HIZ</span><span class="meter-track"><span class="meter-fill" style="width:92%"></span></span></span>
+              <span class="meter"><span class="meter-label">ÇEVİKLİK</span><span class="meter-track"><span class="meter-fill" style="width:78%"></span></span></span>
+              <span class="meter"><span class="meter-label">KARGO</span><span class="meter-track"><span class="meter-fill" style="width:100%"></span></span></span>
+            </span>
+          </button>
+        </div>
+      </section>
+      <section class="garage-config">
+        <div class="garage-column-title">RENK VE GELİŞTİRME</div>
+        <div class="vehicle-select color-select">
+          <div class="vehicle-head"><span>ARAÇ RENGİ</span><span class="vehicle-unlocked color-name" data-color-name>Orijinal</span></div>
+          <div class="color-options" data-color-panel></div>
+        </div>
+        <div class="upgrade-select garage-upgrades">
+          <div class="vehicle-head"><span>GELİŞTİRME · <strong class="upgrade-vehicle" data-upgrade-vehicle>BUGGY</strong></span><span class="vehicle-unlocked">Coin ile yükselt</span></div>
+          <div class="upgrade-options" data-upgrade-panel></div>
+        </div>
+      </section>
     </div>
     <button id="btn-garage-close" class="primary" type="button">SÜRÜŞE DÖN</button>
   </div>
