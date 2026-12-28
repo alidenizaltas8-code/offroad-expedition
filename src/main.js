@@ -117,6 +117,13 @@ try {
 } catch (err) {
   void err;
 }
+const MOTION_BLUR_KEY = 'offroad-expedition-motion-blur';
+let motionBlurEnabled = true;
+try {
+  if (localStorage.getItem(MOTION_BLUR_KEY) === '0') motionBlurEnabled = false;
+} catch (err) {
+  void err;
+}
 const SMALL_ROCK_MAX_SCALE = 1.15;
 const SMALL_ROCK_PASS_SPEED = 24.7;
 const BOUNCE_GRAVITY = 16;
@@ -391,6 +398,7 @@ const dom = {
   toggleDetail: $('#toggle-detail-reduce'),
   toggleFps: $('#toggle-fps'),
   toggleCinematic: $('#toggle-cinematic'),
+  toggleMotionBlur: $('#toggle-motion-blur'),
   fpsMeter: $('#fps-meter'),
   fpsValue: $('#fps-value'),
   pause: $('#btn-pause'),
@@ -578,6 +586,163 @@ renderer.toneMappingExposure = 1.02;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 $('#app').appendChild(renderer.domElement);
+
+const motionBlurSupported = renderer.capabilities.isWebGL2;
+const motionBlurHalfFloat =
+  renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float');
+const motionBlurDepthTexture = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType);
+const motionBlurTarget = new THREE.WebGLRenderTarget(1, 1, {
+  type: motionBlurHalfFloat ? THREE.HalfFloatType : THREE.UnsignedByteType,
+  minFilter: THREE.LinearFilter,
+  magFilter: THREE.LinearFilter,
+  depthBuffer: true,
+  stencilBuffer: false,
+  depthTexture: motionBlurDepthTexture,
+  samples: Math.min(4, renderer.capabilities.maxSamples),
+});
+motionBlurTarget.texture.generateMipmaps = false;
+
+const motionBlurUniforms = {
+  tColor: { value: motionBlurTarget.texture },
+  tDepth: { value: motionBlurDepthTexture },
+  uInvViewProj: { value: new THREE.Matrix4() },
+  uPrevViewProj: { value: new THREE.Matrix4() },
+  uStrength: { value: 0.85 },
+  uMaxBlur: { value: 0.04 },
+  uExposure: { value: renderer.toneMappingExposure },
+};
+const motionBlurMaterial = new THREE.ShaderMaterial({
+  uniforms: motionBlurUniforms,
+  depthTest: false,
+  depthWrite: false,
+  blending: THREE.NoBlending,
+  toneMapped: false,
+  vertexShader: `
+    varying vec2 vUv;
+    void main() {
+      vUv = position.xy * 0.5 + 0.5;
+      gl_Position = vec4(position.xy, 0.0, 1.0);
+    }
+  `,
+  fragmentShader: `
+    uniform sampler2D tColor;
+    uniform sampler2D tDepth;
+    uniform mat4 uInvViewProj;
+    uniform mat4 uPrevViewProj;
+    uniform float uStrength;
+    uniform float uMaxBlur;
+    uniform float uExposure;
+    varying vec2 vUv;
+
+    vec3 RRTAndODTFit(vec3 v) {
+      vec3 a = v * (v + 0.0245786) - 0.000090537;
+      vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081;
+      return a / b;
+    }
+
+    vec3 acesFilmic(vec3 color) {
+      const mat3 ACESInputMat = mat3(
+        vec3(0.59719, 0.07600, 0.02840),
+        vec3(0.35458, 0.90834, 0.13383),
+        vec3(0.04823, 0.01566, 0.83777)
+      );
+      const mat3 ACESOutputMat = mat3(
+        vec3(1.60475, -0.10208, -0.00327),
+        vec3(-0.53108, 1.10813, -0.07276),
+        vec3(-0.07367, -0.00605, 1.07602)
+      );
+      color *= uExposure / 0.6;
+      color = ACESInputMat * color;
+      color = RRTAndODTFit(color);
+      color = ACESOutputMat * color;
+      return clamp(color, 0.0, 1.0);
+    }
+
+    vec3 linearToSRGB(vec3 value) {
+      return mix(
+        pow(value, vec3(0.41666)) * 1.055 - vec3(0.055),
+        value * 12.92,
+        vec3(lessThanEqual(value, vec3(0.0031308)))
+      );
+    }
+
+    void main() {
+      float depth = texture2D(tDepth, vUv).x;
+      vec4 world = uInvViewProj * vec4(vUv * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
+      world /= world.w;
+      vec4 prevClip = uPrevViewProj * world;
+      vec2 velocity = vec2(0.0);
+      if (prevClip.w > 0.0001) {
+        vec2 prevUv = (prevClip.xy / prevClip.w) * 0.5 + 0.5;
+        velocity = vUv - prevUv;
+      }
+      vec2 blur = velocity * uStrength;
+      float blurLength = length(blur);
+      if (blurLength > uMaxBlur) blur *= uMaxBlur / blurLength;
+      vec2 edgeFade =
+        smoothstep(vec2(0.0), vec2(0.06), vUv) *
+        smoothstep(vec2(0.0), vec2(0.06), 1.0 - vUv);
+      blur *= edgeFade.x * edgeFade.y;
+
+      float jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+      vec3 color = vec3(0.0);
+      for (int i = 0; i < 10; i++) {
+        float t = (float(i) + jitter) / 10.0;
+        color += texture2D(tColor, vUv - blur * t).rgb;
+      }
+      color /= 10.0;
+      color = linearToSRGB(acesFilmic(color));
+      gl_FragColor = vec4(color, 1.0);
+    }
+  `,
+});
+const motionBlurGeometry = new THREE.BufferGeometry();
+motionBlurGeometry.setAttribute(
+  'position',
+  new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3),
+);
+const motionBlurMesh = new THREE.Mesh(motionBlurGeometry, motionBlurMaterial);
+motionBlurMesh.frustumCulled = false;
+const motionBlurScene = new THREE.Scene();
+motionBlurScene.add(motionBlurMesh);
+const motionBlurCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const motionBlurViewProj = new THREE.Matrix4();
+const motionBlurPrevViewProj = new THREE.Matrix4();
+const motionBlurSize = new THREE.Vector2();
+let motionBlurHasHistory = false;
+
+function resetMotionBlurHistory() {
+  motionBlurHasHistory = false;
+}
+
+function syncMotionBlurTarget() {
+  renderer.getDrawingBufferSize(motionBlurSize);
+  const width = Math.max(1, Math.floor(motionBlurSize.x));
+  const height = Math.max(1, Math.floor(motionBlurSize.y));
+  if (motionBlurTarget.width === width && motionBlurTarget.height === height) return;
+  motionBlurTarget.setSize(width, height);
+  resetMotionBlurHistory();
+}
+
+function renderWithMotionBlur(dt) {
+  syncMotionBlurTarget();
+  camera.updateMatrixWorld();
+  motionBlurViewProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+  motionBlurUniforms.uInvViewProj.value.copy(motionBlurViewProj).invert();
+  motionBlurUniforms.uPrevViewProj.value.copy(
+    motionBlurHasHistory ? motionBlurPrevViewProj : motionBlurViewProj,
+  );
+  motionBlurUniforms.uStrength.value = clamp(0.85 / Math.max(dt * 60, 0.25), 0.35, 2.2);
+  motionBlurUniforms.uExposure.value = renderer.toneMappingExposure;
+
+  renderer.setRenderTarget(motionBlurTarget);
+  renderer.render(scene, camera);
+  renderer.setRenderTarget(null);
+  renderer.render(motionBlurScene, motionBlurCamera);
+
+  motionBlurPrevViewProj.copy(motionBlurViewProj);
+  motionBlurHasHistory = true;
+}
 
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xd7e7ee, 270, 900);
@@ -3605,6 +3770,20 @@ function applyCinematicSetting(enabled, announce = true) {
   }
 }
 
+function applyMotionBlurSetting(enabled, announce = true) {
+  motionBlurEnabled = !!enabled;
+  if (dom.toggleMotionBlur) dom.toggleMotionBlur.checked = motionBlurEnabled;
+  try {
+    localStorage.setItem(MOTION_BLUR_KEY, motionBlurEnabled ? '1' : '0');
+  } catch (err) {
+    void err;
+  }
+  resetMotionBlurHistory();
+  if (announce) {
+    toast(motionBlurEnabled ? 'Hareket bulanıklığı açık' : 'Hareket bulanıklığı kapalı', 1300);
+  }
+}
+
 function applyQuality(id, announce = false) {
   const q = QUALITY_PRESETS[id];
   if (!q) return;
@@ -3612,6 +3791,7 @@ function applyQuality(id, announce = false) {
 
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.maxPixelRatio));
   renderer.setSize(window.innerWidth, window.innerHeight);
+  syncMotionBlurTarget();
 
   sunLight.castShadow = q.shadows;
   if (sunLight.shadow.mapSize.x !== q.shadowSize) {
@@ -4628,6 +4808,7 @@ function cycleCameraView() {
   camRig.yaw = 0;
   camRig.elev = 0;
   camRig.zoom = 1;
+  resetMotionBlurHistory();
   toast(`Kamera: ${CAMERA_VIEWS[cameraViewIndex].label}`, 1000);
 }
 
@@ -4686,6 +4867,7 @@ function resetCarTo(x, z, heading) {
   const lookAhead = 5 * Math.cos(camRig.yaw);
   smoothLook.set(x + fwdX * lookAhead, groundY + 1.8, z + fwdZ * lookAhead);
   camera.lookAt(smoothLook);
+  resetMotionBlurHistory();
 }
 
 const smoothLook = new THREE.Vector3();
@@ -4885,6 +5067,7 @@ function startCinematic() {
   cinematic.active = true;
   cinematic.t = 0;
   cinematic.angle = car.heading + 2.4;
+  resetMotionBlurHistory();
   document.body.classList.add('cinematic');
   toast('Sinematik kamera · atlamak için dokun', 4200);
 }
@@ -4892,6 +5075,7 @@ function startCinematic() {
 function endCinematic() {
   if (!cinematic.active) return;
   cinematic.active = false;
+  resetMotionBlurHistory();
   document.body.classList.remove('cinematic');
   dom.overlayEnd.classList.remove('hidden');
   dom.toast.classList.remove('show');
@@ -5833,6 +6017,9 @@ function bindInputs() {
   if (dom.toggleCinematic) {
     dom.toggleCinematic.addEventListener('change', () => applyCinematicSetting(dom.toggleCinematic.checked));
   }
+  if (dom.toggleMotionBlur) {
+    dom.toggleMotionBlur.addEventListener('change', () => applyMotionBlurSetting(dom.toggleMotionBlur.checked));
+  }
   dom.btnGarageClose.addEventListener('click', closeGarage);
   dom.btnDealerClose.addEventListener('click', closeDealer);
   if (dom.btnCamera) dom.btnCamera.addEventListener('click', cycleCameraView);
@@ -5861,9 +6048,12 @@ function bindInputs() {
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, QUALITY_PRESETS[qualityId].maxPixelRatio));
+    syncMotionBlurTarget();
+    resetMotionBlurHistory();
   });
 
   document.addEventListener('visibilitychange', () => {
+    resetMotionBlurHistory();
     if (document.hidden && state === 'playing') togglePause();
   });
 }
@@ -5880,6 +6070,7 @@ applyQuality(qualityId);
 applyDetailSetting(detailReductionEnabled, false);
 applyFpsSetting(fpsMeterEnabled, false);
 applyCinematicSetting(cinematicEnabled, false);
+applyMotionBlurSetting(motionBlurEnabled, false);
 applyTrailerSetting(trailerEnabled, false);
 resetCarTo(0, 0, 0);
 
@@ -5937,7 +6128,15 @@ function frame() {
 
   audio.setEngine(clamp(car.totalSpeed / 40, 0, 1), inputThrottle(), state === 'playing');
 
-  renderer.render(scene, camera);
+  const motionBlurActive =
+    motionBlurEnabled && motionBlurSupported && (state === 'playing' || (state === 'finished' && cinematic.active));
+  if (motionBlurActive) {
+    renderWithMotionBlur(dt);
+  } else {
+    resetMotionBlurHistory();
+    renderer.setRenderTarget(null);
+    renderer.render(scene, camera);
+  }
 }
 
 frame();
