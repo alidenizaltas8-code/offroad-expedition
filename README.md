@@ -13,8 +13,8 @@ Three.js ile yapılmış, tarayıcıda çalışan 3D offroad oyunu. Harici varl�
 - **Araç geliştirme:** garajda her araç için coin harcayarak **Motor** (hız ve ivmelenme), **Yol Tutuşu** (viraj ve çamur tutuşu) ve **Fren** (fren mesafesi) seviyelerini yükselt; seviyeler `localStorage`'da saklanır
 - **Kamera açıları:** takip, kaput, iç kamera ve uzak görünüm (`V` ile veya KAM düğmesiyle)
 - **Grafik kalite ayarı:** Çok Düşük (eski telefonlar) / Düşük / Orta / Yüksek; gölge, yansıma, bitki örtüsü ve araç modeli detayını cihaza göre ayarlar (Yüksek ayrıca kalıcı tekerlek izleri bırakır)
-- **Ayarlar menüsü:** uzak detay azaltma, FPS göstergesi, hareket bulanıklığı, römork ve sinematik kamera açma/kapama
-- **Hareket bulanıklığı:** hız ve kamera hareketine göre sahneyi bulanıklaştırır (ayarlardan kapatılabilir)
+- **Ayarlar menüsü:** uzak detay azaltma, FPS göstergesi, hareket bulanıklığı açma/kapama ve yoğunluk ayarı, römork ve sinematik kamera açma/kapama
+- **Hareket bulanıklığı:** hız ve kamera hareketine göre sahneyi bulanıklaştırır; ayarlardan kapatılabilir veya %0-200 aralığındaki kaydırıcıyla yoğunluğu ayarlanabilir (varsayılan %100)
 - **Sinematik finish kamerası:** yarış bitince aracın etrafında dönen sinematik kamera (ayarlardan kapatılabilir, dokunarak/Enter ile atlanabilir)
 - **Gerçekçi sürüş hissi:** yaylı süspansiyon, çamura batma ve yavaşlama, eğimden hızla çıkınca havaya kalkma ve inişte süspansiyon sıkışması
 - Prosedürel arazi, çamur alanları, dağ sınırı, ağaçlar, kayalar, drift fiziği, toz partikülleri, minimap, hız göstergesi

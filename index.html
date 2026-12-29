@@ -183,6 +183,18 @@
         <input id="toggle-motion-blur" type="checkbox" checked>
         <span class="switch" aria-hidden="true"></span>
       </label>
+      <div id="motion-blur-strength-field" class="setting-slider">
+        <div class="setting-slider-head">
+          <label for="motion-blur-strength">BULANIKLIK YOĞUNLUĞU</label>
+          <output id="motion-blur-strength-value" for="motion-blur-strength">%100</output>
+        </div>
+        <input id="motion-blur-strength" type="range" min="0" max="200" step="5" value="100">
+        <div class="setting-slider-scale" aria-hidden="true">
+          <span>%0</span>
+          <span>%100</span>
+          <span>%200</span>
+        </div>
+      </div>
     </div>
     <div class="vehicle-select settings-section">
       <div class="vehicle-head"><span>TAŞIMA</span><span class="vehicle-unlocked">Anında uygulanır</span></div>

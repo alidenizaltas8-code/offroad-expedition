@@ -118,9 +118,29 @@ try {
   void err;
 }
 const MOTION_BLUR_KEY = 'offroad-expedition-motion-blur';
+const MOTION_BLUR_STRENGTH_KEY = 'offroad-expedition-motion-blur-strength';
+const MOTION_BLUR_STRENGTH_DEFAULT = 100;
+const MOTION_BLUR_STRENGTH_MAX = 200;
+const MOTION_BLUR_STRENGTH_STEP = 5;
 let motionBlurEnabled = true;
 try {
   if (localStorage.getItem(MOTION_BLUR_KEY) === '0') motionBlurEnabled = false;
+} catch (err) {
+  void err;
+}
+let motionBlurStrength = MOTION_BLUR_STRENGTH_DEFAULT;
+try {
+  const storedStrength = localStorage.getItem(MOTION_BLUR_STRENGTH_KEY);
+  if (storedStrength !== null) {
+    const parsedStrength = Number(storedStrength);
+    if (Number.isFinite(parsedStrength)) {
+      motionBlurStrength = clamp(
+        Math.round(parsedStrength / MOTION_BLUR_STRENGTH_STEP) * MOTION_BLUR_STRENGTH_STEP,
+        0,
+        MOTION_BLUR_STRENGTH_MAX,
+      );
+    }
+  }
 } catch (err) {
   void err;
 }
@@ -399,6 +419,9 @@ const dom = {
   toggleFps: $('#toggle-fps'),
   toggleCinematic: $('#toggle-cinematic'),
   toggleMotionBlur: $('#toggle-motion-blur'),
+  motionBlurStrengthField: $('#motion-blur-strength-field'),
+  motionBlurStrength: $('#motion-blur-strength'),
+  motionBlurStrengthValue: $('#motion-blur-strength-value'),
   fpsMeter: $('#fps-meter'),
   fpsValue: $('#fps-value'),
   pause: $('#btn-pause'),
@@ -732,7 +755,9 @@ function renderWithMotionBlur(dt) {
   motionBlurUniforms.uPrevViewProj.value.copy(
     motionBlurHasHistory ? motionBlurPrevViewProj : motionBlurViewProj,
   );
-  motionBlurUniforms.uStrength.value = clamp(0.85 / Math.max(dt * 60, 0.25), 0.35, 2.2);
+  const strengthScale = motionBlurStrength / 100;
+  motionBlurUniforms.uStrength.value = clamp(0.85 / Math.max(dt * 60, 0.25), 0.35, 2.2) * strengthScale;
+  motionBlurUniforms.uMaxBlur.value = 0.04 * strengthScale;
   motionBlurUniforms.uExposure.value = renderer.toneMappingExposure;
 
   renderer.setRenderTarget(motionBlurTarget);
@@ -3770,6 +3795,36 @@ function applyCinematicSetting(enabled, announce = true) {
   }
 }
 
+function syncMotionBlurStrengthControl() {
+  if (dom.motionBlurStrength) {
+    dom.motionBlurStrength.value = String(motionBlurStrength);
+    dom.motionBlurStrength.disabled = !motionBlurEnabled;
+    dom.motionBlurStrength.style.setProperty('--fill', `${(motionBlurStrength / MOTION_BLUR_STRENGTH_MAX) * 100}%`);
+  }
+  if (dom.motionBlurStrengthValue) dom.motionBlurStrengthValue.textContent = `%${motionBlurStrength}`;
+  if (dom.motionBlurStrengthField) dom.motionBlurStrengthField.classList.toggle('is-disabled', !motionBlurEnabled);
+}
+
+function applyMotionBlurStrength(value, persist = true) {
+  const parsed = Number(value);
+  motionBlurStrength = Number.isFinite(parsed)
+    ? clamp(
+        Math.round(parsed / MOTION_BLUR_STRENGTH_STEP) * MOTION_BLUR_STRENGTH_STEP,
+        0,
+        MOTION_BLUR_STRENGTH_MAX,
+      )
+    : MOTION_BLUR_STRENGTH_DEFAULT;
+  syncMotionBlurStrengthControl();
+  if (persist) {
+    try {
+      localStorage.setItem(MOTION_BLUR_STRENGTH_KEY, String(motionBlurStrength));
+    } catch (err) {
+      void err;
+    }
+  }
+  resetMotionBlurHistory();
+}
+
 function applyMotionBlurSetting(enabled, announce = true) {
   motionBlurEnabled = !!enabled;
   if (dom.toggleMotionBlur) dom.toggleMotionBlur.checked = motionBlurEnabled;
@@ -3778,6 +3833,7 @@ function applyMotionBlurSetting(enabled, announce = true) {
   } catch (err) {
     void err;
   }
+  syncMotionBlurStrengthControl();
   resetMotionBlurHistory();
   if (announce) {
     toast(motionBlurEnabled ? 'Hareket bulanıklığı açık' : 'Hareket bulanıklığı kapalı', 1300);
@@ -6020,6 +6076,9 @@ function bindInputs() {
   if (dom.toggleMotionBlur) {
     dom.toggleMotionBlur.addEventListener('change', () => applyMotionBlurSetting(dom.toggleMotionBlur.checked));
   }
+  if (dom.motionBlurStrength) {
+    dom.motionBlurStrength.addEventListener('input', () => applyMotionBlurStrength(dom.motionBlurStrength.value));
+  }
   dom.btnGarageClose.addEventListener('click', closeGarage);
   dom.btnDealerClose.addEventListener('click', closeDealer);
   if (dom.btnCamera) dom.btnCamera.addEventListener('click', cycleCameraView);
@@ -6071,6 +6130,7 @@ applyDetailSetting(detailReductionEnabled, false);
 applyFpsSetting(fpsMeterEnabled, false);
 applyCinematicSetting(cinematicEnabled, false);
 applyMotionBlurSetting(motionBlurEnabled, false);
+applyMotionBlurStrength(motionBlurStrength, false);
 applyTrailerSetting(trailerEnabled, false);
 resetCarTo(0, 0, 0);
 
@@ -6129,7 +6189,10 @@ function frame() {
   audio.setEngine(clamp(car.totalSpeed / 40, 0, 1), inputThrottle(), state === 'playing');
 
   const motionBlurActive =
-    motionBlurEnabled && motionBlurSupported && (state === 'playing' || (state === 'finished' && cinematic.active));
+    motionBlurEnabled &&
+    motionBlurStrength > 0 &&
+    motionBlurSupported &&
+    (state === 'playing' || (state === 'finished' && cinematic.active));
   if (motionBlurActive) {
     renderWithMotionBlur(dt);
   } else {
