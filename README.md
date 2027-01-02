@@ -17,7 +17,7 @@ Three.js ile yapılmış, tarayıcıda çalışan 3D offroad oyunu. Harici varl�
 - **Hareket bulanıklığı:** hız ve kamera hareketine göre sahneyi bulanıklaştırır; ayarlardan kapatılabilir veya %0-200 aralığındaki kaydırıcıyla yoğunluğu ayarlanabilir (varsayılan %100)
 - **Sinematik finish kamerası:** yarış bitince aracın etrafında dönen sinematik kamera (ayarlardan kapatılabilir, dokunarak/Enter ile atlanabilir)
 - **Gerçekçi sürüş hissi:** yaylı süspansiyon, çamura batma ve yavaşlama, eğimden hızla çıkınca havaya kalkma ve inişte süspansiyon sıkışması
-- Prosedürel arazi, çamur alanları, dağ sınırı, ağaçlar, kayalar, drift fiziği, toz partikülleri, minimap, hız göstergesi
+- Prosedürel arazi, karla kaplı dağ, çamur alanları, dağ sınırı, ağaçlar, kayalar, drift fiziği, toz partikülleri, minimap, hız göstergesi
 - Klavye, fare ve dokunmatik kontroller; WebAudio ile üretilen motor ve çarpma sesleri
 
 ## Kontroller

@@ -161,6 +161,9 @@ const MUD_PATCHES = [
   { x: -160, z: -200, r: 30 },
   { x: 240, z: -8, r: 26 },
 ];
+const MOUNTAINS = [
+  { x: 105, z: 10, radius: 92, height: 52, power: 1.55, ridges: 0.15 },
+];
 
 function inPad(pad, x, z, margin = 0) {
   return x > pad.x0 - margin && x < pad.x1 + margin && z > pad.z0 - margin && z < pad.z1 + margin;
@@ -212,12 +215,32 @@ const TERRAIN_CELL = TERRAIN_SIZE / TERRAIN_SEG;
 const TERRAIN_GRID = TERRAIN_SEG + 1;
 let terrainHeightGrid = null;
 
+function mountainHeightAt(x, z) {
+  let total = 0;
+  for (const m of MOUNTAINS) {
+    const dx = x - m.x;
+    const dz = z - m.z;
+    const d = Math.hypot(dx, dz);
+    if (d >= m.radius) continue;
+    const fall = d / m.radius;
+    const warp = (fbm(x * 0.028 + 19, z * 0.028 + 6, 3) - 0.5) * 0.22 * fall;
+    const t = clamp(1 - fall + warp, 0, 1);
+    const ang = Math.atan2(dz, dx);
+    const ridge = 1 - m.ridges
+      + (Math.cos(ang * 3 + 0.7) * 0.5 + 0.5) * m.ridges
+      + (noise2(x * 0.07 + 5.3, z * 0.07 + 2.1) - 0.5) * 0.14;
+    total += m.height * Math.pow(t, m.power) * Math.max(0.6, ridge);
+  }
+  return total;
+}
+
 function terrainAnalyticHeight(x, z) {
   const r = Math.hypot(x, z);
   let h = (fbm(x * 0.012 + 11.2, z * 0.012 + 7.7, 4) - 0.5) * 22;
   h += (fbm(x * 0.045 + 3.1, z * 0.045 + 8.5, 3) - 0.5) * 6;
   h += (fbm(x * 0.15 + 1.7, z * 0.15 + 4.2, 2) - 0.5) * 1.4;
   h *= smoothstep(10, 70, r);
+  h += mountainHeightAt(x, z);
   const edge = smoothstep(330, 470, r);
   h += edge * edge * (60 + (fbm(x * 0.02, z * 0.02, 3) - 0.3) * 45);
   return h;
@@ -1038,6 +1061,8 @@ function buildTerrain() {
   const cDirt = new THREE.Color(0x8b6a43);
   const cRock = new THREE.Color(0x6d6a62);
   const cMountain = new THREE.Color(0x8d8a84);
+  const cSnow = new THREE.Color(0xe6edef);
+  const cSnowBright = new THREE.Color(0xf7faf8);
   const cMud = new THREE.Color(0x4a3521);
   const cRoad = new THREE.Color(0x8a643d);
   const c = new THREE.Color();
@@ -1054,6 +1079,10 @@ function buildTerrain() {
 
     if (h > 30) {
       c.copy(cMountain);
+      const snowLine = 41 + (n2 - 0.5) * 6;
+      const snow = smoothstep(snowLine, snowLine + 7, h) * clamp(1 - Math.max(0, slope - 0.9) * 0.8, 0.25, 1);
+      c.lerp(cSnow, snow * 0.9);
+      c.lerp(cSnowBright, snow * n * 0.28);
     } else if (slope > 0.95 || h > 18) {
       c.copy(cRock).lerp(cDirt, 0.3);
     } else if (slope > 0.42) {
@@ -6022,6 +6051,34 @@ function drawMinimap(time) {
   for (const m of MUD_PATCHES) {
     ctx.beginPath();
     ctx.arc(mx(m.x), my(m.z), m.r * scale, 0, TAU);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  ctx.save();
+  for (const m of MOUNTAINS) {
+    const px = mx(m.x);
+    const py = my(m.z);
+    const r = m.radius * scale;
+    ctx.fillStyle = 'rgba(112, 112, 104, 0.5)';
+    ctx.beginPath();
+    ctx.arc(px, py, r, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(150, 147, 137, 0.9)';
+    ctx.beginPath();
+    ctx.moveTo(px + 0.05 * r, py - 0.78 * r);
+    ctx.lineTo(px + 0.68 * r, py + 0.38 * r);
+    ctx.lineTo(px - 0.62 * r, py + 0.42 * r);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = 'rgba(238, 245, 246, 0.92)';
+    ctx.beginPath();
+    ctx.moveTo(px + 0.05 * r, py - 0.78 * r);
+    ctx.lineTo(px + 0.24 * r, py - 0.32 * r);
+    ctx.lineTo(px + 0.1 * r, py - 0.39 * r);
+    ctx.lineTo(px - 0.04 * r, py - 0.24 * r);
+    ctx.lineTo(px - 0.18 * r, py - 0.35 * r);
+    ctx.closePath();
     ctx.fill();
   }
   ctx.restore();
