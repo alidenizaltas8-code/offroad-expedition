@@ -2958,6 +2958,274 @@ function buildWagon(group, detail = 1, bodyHex = 0xd8d1b8) {
   }
 }
 
+function buildJeep(group, detail = 1, bodyHex = 0x4f6244) {
+  const low = detail <= 0;
+  const high = detail >= 2;
+  const paintMat = new THREE.MeshStandardMaterial({ color: bodyHex, roughness: 0.52, metalness: 0.28 });
+  group.userData.bodyMaterial = paintMat;
+  const trimMat = new THREE.MeshStandardMaterial({ color: 0x232829, roughness: 0.85, metalness: 0.18 });
+  const steelMat = new THREE.MeshStandardMaterial({ color: 0x9ca19a, roughness: 0.44, metalness: 0.7 });
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0x1b3038, roughness: 0.18, metalness: 0.7 });
+  const tireMat = new THREE.MeshStandardMaterial({ color: 0x16181a, roughness: 0.95 });
+  const hubMat = new THREE.MeshStandardMaterial({ color: 0x8f958f, roughness: 0.42, metalness: 0.66 });
+  const lightMat = new THREE.MeshStandardMaterial({
+    color: 0xfff2b0,
+    emissive: 0xffe27a,
+    emissiveIntensity: 1.55,
+    roughness: 0.3,
+  });
+  const indicatorMat = new THREE.MeshStandardMaterial({
+    color: 0xffa63a,
+    emissive: 0xff8a1e,
+    emissiveIntensity: 1.05,
+    roughness: 0.4,
+  });
+  const tailMat = new THREE.MeshStandardMaterial({
+    color: 0xd23a2c,
+    emissive: 0xff2211,
+    emissiveIntensity: 1.0,
+    roughness: 0.4,
+  });
+  const plateMat = new THREE.MeshStandardMaterial({ color: 0xe8e6da, roughness: 0.7 });
+  const cabin = createCabinMaterials(0x4a4337, bodyHex, 0x1c2223, 0x262a27);
+
+  const addBox = (w, h, d, mat, x, y, z) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z);
+    group.add(m);
+    return m;
+  };
+
+  addRoundedBox(group, detail, 1.7, 0.28, 3.86, trimMat, 0, 0.68, 0, 0.1);
+  addRoundedBox(group, detail, 1.84, 0.5, 3.8, paintMat, 0, 1.02, -0.04, 0.14);
+  addTaperedPrism(group, paintMat, 0, 1.3, 1.42, 1.58, 1.42, 1.2, 1.06, 0.22, 0.07, 0.02, 0.03);
+  if (!low) {
+    addRoundedBox(group, detail, 0.36, 0.035, 0.96, paintMat, 0, 1.425, 1.38, 0.016);
+  }
+  addRoundedBox(group, detail, 1.5, 0.48, 0.12, paintMat, 0, 1.17, 1.99, 0.05);
+  if (!low) {
+    for (let i = 0; i < 7; i++) {
+      const gx = (i - 3) * 0.115;
+      addRoundedBox(group, detail, 0.062, 0.24, 0.045, trimMat, gx, 1.23, 2.058, 0.018);
+    }
+  } else {
+    addRoundedBox(group, detail, 0.72, 0.24, 0.045, trimMat, 0, 1.23, 2.058, 0.018);
+  }
+
+  const headGeo = new THREE.CylinderGeometry(0.145, 0.145, 0.07, low ? 10 : high ? 20 : 14);
+  headGeo.rotateX(Math.PI / 2);
+  for (const sx of [-1, 1]) {
+    const head = new THREE.Mesh(headGeo, lightMat);
+    head.position.set(sx * 0.58, 1.22, 2.07);
+    group.add(head);
+    if (!low) {
+      const bezel = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.027, high ? 8 : 6, high ? 22 : 14), steelMat);
+      bezel.position.set(sx * 0.58, 1.22, 2.092);
+      group.add(bezel);
+    }
+    addRoundedBox(group, detail, 0.16, 0.075, 0.06, indicatorMat, sx * 0.58, 0.995, 2.06, 0.025);
+  }
+
+  addRoundedBox(group, detail, 1.98, 0.18, 0.24, trimMat, 0, 0.81, 2.17, 0.07);
+  addBox(0.44, 0.13, 0.03, plateMat, 0, 0.82, 2.3);
+  for (const sx of [-1, 1]) {
+    addRoundedBox(group, detail, 0.08, 0.46, 1.12, paintMat, sx * 0.94, 1.34, 0.08, 0.035);
+    addRoundedBox(group, detail, 0.12, 0.3, 1.42, paintMat, sx * 0.89, 1.42, -1.23, 0.05);
+    addRoundedBox(group, detail, 0.16, 0.09, 1.25, trimMat, sx * 1.0, 0.62, 0, 0.04);
+    if (!low) {
+      for (const wz of [1.38, -1.38]) {
+        addVehicleFender(group, sx * 1.04, 0.71, wz, 0.79, 0.075, paintMat, detail);
+      }
+      addRoundedBox(group, detail, 0.08, 0.05, 0.18, trimMat, sx * 0.975, 1.43, 0.38, 0.025);
+      addRoundedBox(group, detail, 0.06, 0.09, 0.06, steelMat, sx * 0.97, 1.34, -0.35, 0.02);
+      addRoundedBox(group, detail, 0.1, 0.065, 0.18, trimMat, sx * 0.69, 1.37, 1.78, 0.025);
+      addRoundedBox(group, detail, 0.34, 0.32, 0.055, trimMat, sx * 0.98, 0.47, -1.92, 0.04);
+      addVehicleRod(group, [sx * 0.76, 1.52, 0.72], [sx * 1.06, 1.62, 0.61], 0.022, trimMat, detail);
+      addRoundedBox(group, detail, 0.17, 0.13, 0.08, trimMat, sx * 1.1, 1.66, 0.59, 0.045);
+    }
+  }
+
+  addRoundedBox(group, detail, 1.64, 0.48, 0.12, paintMat, 0, 1.42, -1.97, 0.045);
+  for (const sx of [-1, 1]) {
+    addRoundedBox(group, detail, 0.12, 0.26, 0.07, tailMat, sx * 0.85, 1.14, -1.985, 0.035);
+    if (!low) {
+      addRoundedBox(group, detail, 0.08, 0.1, 0.06, steelMat, sx * 0.76, 1.56, -2.02, 0.025);
+    }
+  }
+  addRoundedBox(group, detail, 1.98, 0.18, 0.22, trimMat, 0, 0.81, -2.08, 0.07);
+  addBox(0.44, 0.13, 0.03, plateMat, 0, 0.82, -2.18);
+
+  const spareTireGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.22, low ? 12 : high ? 24 : 16);
+  spareTireGeo.rotateX(Math.PI / 2);
+  const spareTire = new THREE.Mesh(spareTireGeo, tireMat);
+  spareTire.position.set(0, 1.36, -2.17);
+  group.add(spareTire);
+  const spareHubGeo = new THREE.CylinderGeometry(0.2, 0.2, 0.24, low ? 8 : high ? 16 : 12);
+  spareHubGeo.rotateX(Math.PI / 2);
+  const spareHub = new THREE.Mesh(spareHubGeo, hubMat);
+  spareHub.position.set(0, 1.36, -2.185);
+  group.add(spareHub);
+  if (!low) {
+    const spareTreadGeo = new THREE.BoxGeometry(0.12, 0.18, 0.26);
+    for (let i = 0; i < 8; i++) {
+      const ang = (i / 8) * TAU;
+      const t = new THREE.Mesh(spareTreadGeo, tireMat);
+      t.position.set(Math.cos(ang) * 0.36, 1.36 + Math.sin(ang) * 0.36, -2.17);
+      t.rotation.z = ang;
+      group.add(t);
+    }
+  }
+  if (high) {
+    const spareRing = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.03, 6, 18), steelMat);
+    spareRing.position.set(0, 1.36, -2.31);
+    group.add(spareRing);
+  }
+
+  addRoundedBox(group, detail, 1.5, 0.045, 2.45, cabin.carpet, 0, 1.275, -0.55, 0.03);
+  addRoundedBox(group, detail, 1.5, 0.34, 0.24, cabin.panel, 0, 1.44, 0.58, 0.05);
+  addCabinDoorCards(group, detail, cabin, { x: 0.79, y: 1.47, z: 0.05, depth: 1.12, height: 0.3 });
+  group.add(
+    makeSteeringWheel(detail, trimMat, steelMat, {
+      radius: 0.17,
+      x: 0.4,
+      y: 1.56,
+      z: 0.34,
+      tilt: 0.36,
+      stalks: true,
+    }),
+  );
+  addVehicleSeat(group, detail, cabin, {
+    x: 0.4,
+    y: 1.33,
+    z: -0.16,
+    width: 0.48,
+    depth: 0.5,
+    backZ: -0.45,
+    backTop: 1.88,
+  });
+  addVehicleSeat(group, detail, cabin, {
+    x: -0.4,
+    y: 1.33,
+    z: -0.16,
+    width: 0.48,
+    depth: 0.5,
+    backZ: -0.45,
+    backTop: 1.88,
+  });
+  addVehicleSeat(group, detail, cabin, {
+    x: 0,
+    y: 1.33,
+    z: -1.18,
+    width: 1.14,
+    depth: 0.48,
+    backZ: -1.48,
+    backTop: 1.84,
+    stripes: 3,
+  });
+  addGaugeCluster(group, detail, cabin, {
+    x: 0.4,
+    y: 1.54,
+    faceZ: 0.43,
+    width: 0.38,
+    height: 0.17,
+    dialMat: lightMat,
+    dials: [
+      { dx: -0.115, r: 0.05 },
+      { dx: 0.115, r: 0.05 },
+    ],
+  });
+  addRoundedBox(group, detail, 0.28, 0.17, 0.06, cabin.panel, 0, 1.52, 0.425, 0.03);
+  addRoundedBox(group, detail, 0.2, 0.075, 0.02, cabin.screen, 0, 1.533, 0.392, 0.012);
+  addCabinMirror(group, detail, cabin, { y: 1.85, z: 0.5, roofY: 2.03 });
+  addCabinPedals(group, detail, cabin, { x: 0.4, y: 1.31, z: 0.68 });
+
+  const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.55, 0.03), glassMat);
+  windshield.position.set(0, 1.78, 0.66);
+  windshield.rotation.x = -0.42;
+  group.add(windshield);
+  for (const sx of [-1, 1]) {
+    addVehicleRod(group, [sx * 0.73, 1.5, 0.79], [sx * 0.71, 2.06, 0.53], 0.045, paintMat, detail);
+  }
+  addVehicleRod(group, [-0.71, 2.06, 0.53], [0.71, 2.06, 0.53], 0.045, paintMat, detail);
+  addVehicleRod(group, [-0.73, 1.5, 0.79], [0.73, 1.5, 0.79], 0.04, trimMat, detail);
+  if (!low) {
+    for (const sx of [-1, 1]) {
+      addVehicleRod(group, [sx * 0.34, 1.59, 0.765], [sx * 0.16, 1.77, 0.67], 0.014, trimMat, detail);
+    }
+  }
+
+  for (const sx of [-1, 1]) {
+    addVehicleRod(group, [sx * 0.78, 1.3, -0.55], [sx * 0.76, 2.18, -0.58], 0.06, trimMat, detail);
+    addVehicleRod(group, [sx * 0.76, 2.18, -0.58], [sx * 0.78, 1.34, -1.82], 0.055, trimMat, detail);
+  }
+  addVehicleRod(group, [-0.76, 2.18, -0.58], [0.76, 2.18, -0.58], 0.06, trimMat, detail);
+  if (high) {
+    addRoundedBox(group, detail, 0.28, 0.13, 0.13, trimMat, 0, 2.18, -0.58, 0.035);
+  }
+
+  if (!low) {
+    addBox(0.42, 0.03, 0.035, trimMat, 0.05, 1.52, -2.035);
+    addRoundedBox(group, detail, 0.12, 0.1, 0.5, steelMat, -0.6, 0.76, -2.14, 0.035);
+  }
+  const fuelCapGeo = new THREE.CylinderGeometry(0.075, 0.075, 0.03, high ? 14 : 8);
+  fuelCapGeo.rotateZ(Math.PI / 2);
+  const fuelCap = new THREE.Mesh(fuelCapGeo, steelMat);
+  fuelCap.position.set(-0.94, 1.12, -1.16);
+  group.add(fuelCap);
+  if (high) {
+    addVehicleRod(group, [-0.88, 1.38, 1.02], [-0.93, 2.32, 0.9], 0.014, trimMat, detail);
+    for (const sx of [-1, 1]) {
+      addRoundedBox(group, detail, 0.11, 0.12, 0.08, steelMat, sx * 0.55, 0.78, 2.3, 0.03);
+    }
+    for (const sx of [-1, 1]) {
+      for (let i = 0; i < 3; i++) {
+        addRoundedBox(group, detail, 0.24, 0.025, 0.055, trimMat, sx * 0.4, 1.43, 1.22 + i * 0.13, 0.012);
+      }
+    }
+  }
+
+  const tireSeg = low ? 12 : high ? 28 : 18;
+  const hubSeg = low ? 8 : high ? 16 : 12;
+  const treadCount = low ? 4 : high ? 10 : 7;
+  const tireGeo = new THREE.CylinderGeometry(0.7, 0.7, 0.58, tireSeg);
+  tireGeo.rotateZ(Math.PI / 2);
+  const hubGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.6, hubSeg);
+  hubGeo.rotateZ(Math.PI / 2);
+  const treadGeo = new THREE.BoxGeometry(0.62, 0.1, 0.36);
+  const rimGeo = high ? new THREE.TorusGeometry(0.44, 0.035, 6, 20) : null;
+  if (rimGeo) rimGeo.rotateY(Math.PI / 2);
+  const positions = [
+    [-1.04, 0.7, 1.38, true],
+    [1.04, 0.7, 1.38, true],
+    [-1.04, 0.7, -1.38, false],
+    [1.04, 0.7, -1.38, false],
+  ];
+  for (const [x, y, z, front] of positions) {
+    const steerGroup = new THREE.Group();
+    steerGroup.position.set(x, y, z);
+    const spin = new THREE.Group();
+    spin.add(new THREE.Mesh(tireGeo, tireMat));
+    spin.add(new THREE.Mesh(hubGeo, hubMat));
+    for (let i = 0; i < treadCount; i++) {
+      const t = new THREE.Mesh(treadGeo, tireMat);
+      const ang = (i / treadCount) * TAU;
+      t.position.set(0, Math.cos(ang) * 0.7, Math.sin(ang) * 0.7);
+      t.rotation.x = ang;
+      spin.add(t);
+    }
+    if (high) {
+      for (const side of [-1, 1]) {
+        const rim = new THREE.Mesh(rimGeo, hubMat);
+        rim.position.x = side * 0.292;
+        spin.add(rim);
+      }
+    }
+    steerGroup.add(spin);
+    group.add(steerGroup);
+    wheels.push({ steer: steerGroup, spin, front, baseX: x, baseY: y, baseZ: z, suspY: 0 });
+  }
+}
+
 function buildPickup(group, detail = 1, bodyHex = 0x2f6f8a) {
   const low = detail <= 0;
   const high = detail >= 2;
@@ -3272,6 +3540,33 @@ const VEHICLES = {
     bodyColor: 0x2f6f8a,
     crate: { x: 0, y: 2.15, z: -1.5 },
     build: buildPickup,
+  },
+  jeep: {
+    id: 'jeep',
+    name: 'JEEP',
+    tag: 'Klasik 4x4 · dengeli',
+    price: 1000,
+    stats: {
+      maxSpeed: 36,
+      handMax: 15,
+      accel: 13,
+      gripBase: 8.1,
+      gripDrift: 2.0,
+      handGrip: 2.05,
+      turn: 2.65,
+      driftMin: 25,
+      driftMax: 37,
+      cargoPenalty: 0.055,
+      radius: 1.82,
+      wheelRadius: 0.7,
+    },
+    shadow: { w: 5.8, d: 8.0 },
+    cockpit: { x: 0.4, y: 1.76, z: -0.05 },
+    hood: { x: 0, y: 1.55, z: 1.1 },
+    bodyColor: 0x4f6244,
+    crate: { x: 0, y: 2.96, z: -0.55 },
+    trailerHitchZ: -2.3,
+    build: buildJeep,
   },
 };
 

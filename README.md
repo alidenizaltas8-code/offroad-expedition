@@ -6,7 +6,7 @@ Three.js ile yapılmış, tarayıcıda çalışan 3D offroad oyunu. Harici varl�
 
 - **Yarış modu:** START çizgisinden FINISH çizgisine uzanan toprak yol, kronometre, yol ilerleme yüzdesi ve en iyi süre kaydı
 - **Freestyle modu:** kutu taşıma ve keşif görevleri
-- **Üç araç:** çevik **Buggy** (ücretsiz), ağır **240 Wagon** ("İsveç Kutusu", 300 coin) ve yük taşımada güçlü **Kamyonet** (700 coin)
+- **Dört araç:** çevik **Buggy** (ücretsiz), ağır **240 Wagon** ("İsveç Kutusu", 300 coin), yük taşımada güçlü **Kamyonet** (700 coin) ve dengeli **JEEP** (1000 coin)
 - **Coin sistemi:** haritadaki altın coinleri topla (her biri +5), yarışı bitirince +100 ve Freestyle görevi tamamlayınca +35 coin kazan; bakiye `localStorage`'da saklanır
 - **Garaj:** kapıya dokununca açılan araç seçim ve geliştirme ekranı; sahip olduğun araçlar arasında geçiş yap, seçim `localStorage`'da saklanır
 - **Galeri:** haritadaki vitrin binasına yaklaşınca açılan araç satın alma ekranı; kilitli araçları coinle satın al, sahiplik `localStorage`'da saklanır (satın alınan araç otomatik seçilmez)
