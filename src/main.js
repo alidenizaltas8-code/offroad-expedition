@@ -2994,7 +2994,14 @@ function buildJeep(group, detail = 1, bodyHex = 0x4f6244) {
   group.userData.bodyMaterial = paintMat;
   const trimMat = new THREE.MeshStandardMaterial({ color: 0x232829, roughness: 0.85, metalness: 0.18 });
   const steelMat = new THREE.MeshStandardMaterial({ color: 0x9ca19a, roughness: 0.44, metalness: 0.7 });
-  const glassMat = new THREE.MeshStandardMaterial({ color: 0x1b3038, roughness: 0.18, metalness: 0.7 });
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: 0x1b3038,
+    roughness: 0.18,
+    metalness: 0.7,
+    transparent: true,
+    opacity: 0.22,
+    depthWrite: false,
+  });
   const tireMat = new THREE.MeshStandardMaterial({ color: 0x16181a, roughness: 0.95 });
   const hubMat = new THREE.MeshStandardMaterial({ color: 0x8f958f, roughness: 0.42, metalness: 0.66 });
   const lightMat = new THREE.MeshStandardMaterial({
